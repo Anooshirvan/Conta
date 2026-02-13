@@ -1,0 +1,81 @@
+{
+  "templateVersion": "v1",
+  "description": "Mapping from financial model outputs to Excel template input cells",
+  "workbooks": {
+    "Stato patrimoniale e conto economico.xlsx": {
+      "description": "Standard balance sheet and income statement",
+      "sheets": {}
+    },
+    "Stato patrimoniale riclassificato.xlsx": {
+      "description": "Reclassified balance sheet",
+      "sheets": {}
+    },
+    "Conto economico riclassificato.xlsx": {
+      "description": "Reclassified income statement",
+      "sheets": {}
+    },
+    "Indici e margini.xlsx": {
+      "description": "Indices and margins (KPIs)",
+      "sheets": {}
+    }
+  },
+  "mappingRules": {
+    "monthlyPL": {
+      "description": "Monthly P&L data - map to monthly columns",
+      "keys": [
+        "revenue_month_{month}",
+        "purchases_month_{month}",
+        "variableCosts_month_{month}",
+        "fixedCosts_month_{month}",
+        "personnelCosts_month_{month}",
+        "depreciation_month_{month}",
+        "ebitda_month_{month}",
+        "ebit_month_{month}",
+        "taxes_month_{month}",
+        "netIncome_month_{month}"
+      ]
+    },
+    "annualBalanceSheet": {
+      "description": "Annual balance sheet data",
+      "keys": [
+        "cash_year_{year}",
+        "receivables_year_{year}",
+        "inventory_year_{year}",
+        "fixedAssetsGross_year_{year}",
+        "fixedAssetsDepreciation_year_{year}",
+        "fixedAssetsNet_year_{year}",
+        "payables_year_{year}",
+        "taxesPayable_year_{year}",
+        "equityCapital_year_{year}",
+        "retainedEarnings_year_{year}"
+      ]
+    },
+    "kpis": {
+      "description": "Key performance indicators",
+      "keys": [
+        "totalRevenue",
+        "totalEBITDA",
+        "totalEBIT",
+        "totalNetIncome",
+        "ebitdaMargin",
+        "netMargin",
+        "roe",
+        "currentRatio",
+        "debtToEquity",
+        "breakEvenMonth",
+        "cashAtEnd"
+      ]
+    }
+  },
+  "notes": [
+    "This mapping will be populated after running discovery to identify actual input cells",
+    "Each mapping entry should specify: cell address, type (number/text), and notes",
+    "Example structure:",
+    "  \"revenue_month_1\": {",
+    "    \"cell\": \"B12\",",
+    "    \"sheet\": \"Sheet1\",",
+    "    \"type\": \"number\",",
+    "    \"notes\": \"Revenue for month 1\"",
+    "  }"
+  ]
+}

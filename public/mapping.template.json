@@ -1,0 +1,163 @@
+{
+  "templateVersion": "v1",
+  "description": "Mapping from financial model to Excel template cells - TO BE COMPLETED",
+  "workbooks": {
+    "Conto economico riclassificato.xlsx": {
+      "description": "Reclassified income statement - map monthly/annual P&L data",
+      "sheets": {
+        "Foglio1": {
+          "revenue_B2": {
+            "cell": "B2",
+            "type": "number",
+            "notes": "Ricavi delle vendite e delle prestazioni - Year 1"
+          },
+          "revenue_B3": {
+            "cell": "B3",
+            "type": "number",
+            "notes": "Ricavi - Year 2 (if applicable)"
+          },
+          "costs_B8": {
+            "cell": "B8",
+            "type": "number",
+            "notes": "Costi variabili - Year 1"
+          },
+          "personnel_B14": {
+            "cell": "B14",
+            "type": "number",
+            "notes": "Costo del personale - Year 1"
+          },
+          "depreciation_B16": {
+            "cell": "B16",
+            "type": "number",
+            "notes": "Ammortamenti - Year 1"
+          }
+        }
+      }
+    },
+    "Stato patrimoniale e conto economico.xlsx": {
+      "description": "Standard balance sheet and income statement",
+      "sheets": {
+        "Conto economico": {
+          "revenue_annual_year1": {
+            "cell": "B3",
+            "type": "number",
+            "notes": "Ricavi delle vendite - Year 1"
+          },
+          "costs_annual_year1": {
+            "cell": "B10",
+            "type": "number",
+            "notes": "Costi produzione - Year 1"
+          },
+          "personnel_annual_year1": {
+            "cell": "B9",
+            "type": "number",
+            "notes": "Costo personale - Year 1"
+          },
+          "depreciation_annual_year1": {
+            "cell": "B10",
+            "type": "number",
+            "notes": "Ammortamenti - Year 1"
+          },
+          "taxes_annual_year1": {
+            "cell": "B53",
+            "type": "number",
+            "notes": "Imposte - Year 1"
+          },
+          "netIncome_annual_year1": {
+            "cell": "B54",
+            "type": "number",
+            "notes": "Utile/Perdita - Year 1"
+          }
+        },
+        "Stato patrimoniale": {
+          "cash_year1": {
+            "cell": "B63",
+            "type": "number",
+            "notes": "Disponibilità liquide - Year 1"
+          },
+          "receivables_year1": {
+            "cell": "B60",
+            "type": "number",
+            "notes": "Crediti - Year 1"
+          },
+          "fixedAssetsNet_year1": {
+            "cell": "B34",
+            "type": "number",
+            "notes": "Immobilizzazioni nette - Year 1"
+          },
+          "payables_year1": {
+            "cell": "D41",
+            "type": "number",
+            "notes": "Debiti - Year 1"
+          },
+          "equity_year1": {
+            "cell": "B3",
+            "type": "number",
+            "notes": "Patrimonio netto - Year 1"
+          }
+        }
+      }
+    },
+    "Stato patrimoniale riclassificato.xlsx": {
+      "description": "Reclassified balance sheet",
+      "sheets": {
+        "Foglio1": {
+          "fixedAssets_year1": {
+            "cell": "C3",
+            "type": "number",
+            "notes": "Attivo immobilizzato - Year 1"
+          },
+          "currentAssets_year1": {
+            "cell": "C10",
+            "type": "number",
+            "notes": "Attivo corrente - Year 1"
+          },
+          "equity_year1": {
+            "cell": "C17",
+            "type": "number",
+            "notes": "Patrimonio netto - Year 1"
+          },
+          "liabilities_year1": {
+            "cell": "C24",
+            "type": "number",
+            "notes": "Passività - Year 1"
+          }
+        }
+      }
+    },
+    "Indici e margini.xlsx": {
+      "description": "Financial ratios and margins",
+      "sheets": {
+        "Foglio1": {
+          "roi": {
+            "cell": "F28",
+            "type": "number",
+            "notes": "ROI - Return on Investment"
+          },
+          "roe": {
+            "cell": "F35",
+            "type": "number",
+            "notes": "ROE - Return on Equity"
+          },
+          "currentRatio": {
+            "cell": "F19",
+            "type": "number",
+            "notes": "Current Ratio"
+          }
+        }
+      }
+    }
+  },
+  "notes": [
+    "⚠️ IMPORTANT: This is a basic mapping. You need to:",
+    "1. Open your Excel templates",
+    "2. Identify the exact cells where data should be entered",
+    "3. Update this mapping file with the correct cell addresses",
+    "4. The system will then fill those cells with calculated values",
+    "",
+    "To find input cells:",
+    "- Look for cells with '€ -' or empty cells in value columns",
+    "- Check which cells are NOT formulas (formulas are preserved)",
+    "- Map monthly data to monthly columns, annual data to annual rows"
+  ]
+}

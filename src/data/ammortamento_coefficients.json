@@ -1,0 +1,42 @@
+[
+  {
+    "category": "Immobili",
+    "coefficient": 3.0,
+    "description": "Buildings"
+  },
+  {
+    "category": "Impianti e macchinari",
+    "coefficient": 12.5,
+    "description": "Plant and machinery"
+  },
+  {
+    "category": "Attrezzature",
+    "coefficient": 20.0,
+    "description": "Equipment"
+  },
+  {
+    "category": "Autoveicoli",
+    "coefficient": 25.0,
+    "description": "Vehicles"
+  },
+  {
+    "category": "Arredamenti",
+    "coefficient": 10.0,
+    "description": "Furniture"
+  },
+  {
+    "category": "Software",
+    "coefficient": 33.3,
+    "description": "Software"
+  },
+  {
+    "category": "Hardware",
+    "coefficient": 20.0,
+    "description": "Hardware"
+  },
+  {
+    "category": "Altro",
+    "coefficient": 10.0,
+    "description": "Other"
+  }
+]

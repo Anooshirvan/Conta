@@ -1,0 +1,178 @@
+// Types matching the wizard input structure
+
+export interface PaymentTerms {
+  p0: number; // % immediate
+  p30: number; // % after 30 days
+  p60: number; // % after 60 days
+  p90: number; // % after 90 days
+}
+
+export interface RevenueStream {
+  id: string;
+  name: string;
+  type: string;
+  basePrice: number;
+  growthRate: number; // Monthly growth rate as percentage
+  churnRate: number; // Monthly churn rate as percentage
+  vatRate: number;
+  paymentTerms: PaymentTerms;
+}
+
+export interface CostItem {
+  id: string;
+  name: string;
+  amount: number;
+  type: 'fixed' | 'variable' | 'purchase';
+  frequency: 'monthly' | 'one-time';
+  occurrenceMonth?: number;
+  category: string;
+  vatRate: number;
+  paymentTerms: PaymentTerms;
+  stockVariation?: number;
+}
+
+export interface PersonnelItem {
+  id: string;
+  role: string;
+  salary: number; // Annual salary
+  count: number;
+  startMonth: number; // Month when personnel starts (1-indexed)
+  has14th: boolean; // 14th month salary
+  inpsRate: number; // INPS rate as percentage
+  tfrRate: number; // TFR rate as percentage
+}
+
+export interface CapexItem {
+  id: string;
+  name: string;
+  amount: number;
+  usefulLife: number; // in years
+  depreciationRate?: number; // Optional explicit rate (annual %)
+  purchaseMonth: number;
+  category?: string;
+  atecoCode?: string;
+}
+
+export interface ScenarioData {
+  name: string;
+  revenueStreams: RevenueStream[];
+  costs: CostItem[];
+  purchases: CostItem[];
+  personnel: PersonnelItem[];
+  capex: CapexItem[];
+}
+
+export interface BusinessConfig {
+  name: string;
+  industry: string;
+  businessModel: string;
+  legalForm: string;
+  regime: string;
+  region: string;
+  vatStatus: boolean;
+  initialCash: number;
+  startYear: number;
+}
+
+// Engine output types
+
+export interface MonthlyPL {
+  month: number;
+  year: number;
+  revenue: number;
+  revenueVAT: number;
+  revenueNet: number;
+  purchases: number;
+  purchasesVAT: number;
+  purchasesNet: number;
+  variableCosts: number;
+  variableCostsVAT: number;
+  variableCostsNet: number;
+  fixedCosts: number;
+  fixedCostsVAT: number;
+  fixedCostsNet: number;
+  personnelCosts: number;
+  personnelINPS: number;
+  personnelTFR: number;
+  personnel14th: number;
+  personnelTotal: number;
+  depreciation: number;
+  ebitda: number;
+  ebit: number;
+  taxes: number;
+  netIncome: number;
+}
+
+export interface MonthlyCashflow {
+  month: number;
+  year: number;
+  operatingCashflow: number;
+  investingCashflow: number;
+  financingCashflow: number;
+  netCashflow: number;
+  openingCash: number;
+  closingCash: number;
+}
+
+export interface AnnualBalanceSheet {
+  year: number;
+  assets: {
+    currentAssets: {
+      cash: number;
+      receivables: number;
+      inventory: number;
+      other: number;
+      total: number;
+    };
+    fixedAssets: {
+      gross: number;
+      depreciation: number;
+      net: number;
+    };
+    totalAssets: number;
+  };
+  liabilities: {
+    currentLiabilities: {
+      payables: number;
+      taxesPayable: number;
+      other: number;
+      total: number;
+    };
+    longTermLiabilities: {
+      loans: number;
+      other: number;
+      total: number;
+    };
+    totalLiabilities: number;
+  };
+  equity: {
+    capital: number;
+    retainedEarnings: number;
+    total: number;
+  };
+  totalLiabilitiesAndEquity: number;
+}
+
+export interface KPIs {
+  totalRevenue: number;
+  totalEBITDA: number;
+  totalEBIT: number;
+  totalNetIncome: number;
+  averageMonthlyRevenue: number;
+  averageMonthlyEBITDA: number;
+  breakEvenMonth: number | null; // Month when cumulative cashflow becomes positive
+  cashAtEnd: number;
+  ebitdaMargin: number; // Percentage
+  netMargin: number; // Percentage
+  roe: number; // Return on equity (percentage)
+  currentRatio: number;
+  debtToEquity: number;
+}
+
+export interface ModelOutput {
+  monthlyPL: MonthlyPL[];
+  monthlyCashflow: MonthlyCashflow[];
+  annualBalanceSheet: AnnualBalanceSheet[];
+  kpis: KPIs;
+  depreciation: import('./depreciation').DepreciationSchedule[];
+}

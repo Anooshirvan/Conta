@@ -1,0 +1,3227 @@
+{
+  "version": "1.0.0",
+  "generatedAt": "2026-01-20T16:20:38.958Z",
+  "workbooks": [
+    {
+      "workbookName": "Indici e margini.xlsx",
+      "sheets": [
+        {
+          "name": "Foglio1",
+          "usedRange": {
+            "startRow": 2,
+            "endRow": 36,
+            "startCol": 1,
+            "endCol": 13
+          },
+          "formulaCells": [],
+          "numericCells": [],
+          "textCells": [
+            {
+              "address": "B2",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "C2",
+              "value": "PN",
+              "type": "text"
+            },
+            {
+              "address": "D2",
+              "value": "PN",
+              "type": "text"
+            },
+            {
+              "address": "F2",
+              "value": "Struttura finanziaria %",
+              "type": "text"
+            },
+            {
+              "address": "G2",
+              "value": "Struttura finanziaria %",
+              "type": "text"
+            },
+            {
+              "address": "H2",
+              "value": "Struttura finanziaria %",
+              "type": "text"
+            },
+            {
+              "address": "I2",
+              "value": "Struttura finanziaria %",
+              "type": "text"
+            },
+            {
+              "address": "K2",
+              "value": "Margini finanziari",
+              "type": "text"
+            },
+            {
+              "address": "L2",
+              "value": "Margini finanziari",
+              "type": "text"
+            },
+            {
+              "address": "M2",
+              "value": "Margini finanziari",
+              "type": "text"
+            },
+            {
+              "address": "B3",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "C3",
+              "value": "PN",
+              "type": "text"
+            },
+            {
+              "address": "D3",
+              "value": "PN",
+              "type": "text"
+            },
+            {
+              "address": "F3",
+              "value": "Rigidità degli impieghi =",
+              "type": "text"
+            },
+            {
+              "address": "G3",
+              "value": "Rigidità degli impieghi =",
+              "type": "text"
+            },
+            {
+              "address": "H3",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "I3",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "K3",
+              "value": "Capitale circolante netto =",
+              "type": "text"
+            },
+            {
+              "address": "L3",
+              "value": "Capitale permanente -",
+              "type": "text"
+            },
+            {
+              "address": "M3",
+              "value": "Immobilizzazioni",
+              "type": "text"
+            },
+            {
+              "address": "B4",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "C4",
+              "value": "PN",
+              "type": "text"
+            },
+            {
+              "address": "D4",
+              "value": "PN",
+              "type": "text"
+            },
+            {
+              "address": "F4",
+              "value": "Rigidità degli impieghi =",
+              "type": "text"
+            },
+            {
+              "address": "G4",
+              "value": "Rigidità degli impieghi =",
+              "type": "text"
+            },
+            {
+              "address": "H4",
+              "value": "Capitale investito",
+              "type": "text"
+            },
+            {
+              "address": "I4",
+              "value": "Capitale investito",
+              "type": "text"
+            },
+            {
+              "address": "L4",
+              "value": "Attivo circolante lordo -",
+              "type": "text"
+            },
+            {
+              "address": "M4",
+              "value": "Passività correnti",
+              "type": "text"
+            },
+            {
+              "address": "B5",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "C5",
+              "value": "PN",
+              "type": "text"
+            },
+            {
+              "address": "D5",
+              "value": "PN",
+              "type": "text"
+            },
+            {
+              "address": "F5",
+              "value": "Elasticità degli impieghi =",
+              "type": "text"
+            },
+            {
+              "address": "G5",
+              "value": "Elasticità degli impieghi =",
+              "type": "text"
+            },
+            {
+              "address": "H5",
+              "value": "Attivo circolante",
+              "type": "text"
+            },
+            {
+              "address": "B6",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "C6",
+              "value": "Debiti m/l termine",
+              "type": "text"
+            },
+            {
+              "address": "D6",
+              "value": "Debiti m/l termine",
+              "type": "text"
+            },
+            {
+              "address": "F6",
+              "value": "Elasticità degli impieghi =",
+              "type": "text"
+            },
+            {
+              "address": "G6",
+              "value": "Elasticità degli impieghi =",
+              "type": "text"
+            },
+            {
+              "address": "H6",
+              "value": "Capitale investito",
+              "type": "text"
+            },
+            {
+              "address": "K6",
+              "value": "Margine di struttura =",
+              "type": "text"
+            },
+            {
+              "address": "L6",
+              "value": "Patrimonio netto -",
+              "type": "text"
+            },
+            {
+              "address": "M6",
+              "value": "Immobilizzazioni",
+              "type": "text"
+            },
+            {
+              "address": "B7",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "C7",
+              "value": "Debiti m/l termine",
+              "type": "text"
+            },
+            {
+              "address": "D7",
+              "value": "Debiti m/l termine",
+              "type": "text"
+            },
+            {
+              "address": "F7",
+              "value": "Rigidità delle fonti =",
+              "type": "text"
+            },
+            {
+              "address": "G7",
+              "value": "Rigidità delle fonti =",
+              "type": "text"
+            },
+            {
+              "address": "H7",
+              "value": "Capitale permanente",
+              "type": "text"
+            },
+            {
+              "address": "A8",
+              "value": "Rimanenze",
+              "type": "text"
+            },
+            {
+              "address": "B8",
+              "value": "Attivo circolante",
+              "type": "text"
+            },
+            {
+              "address": "C8",
+              "value": "Debiti m/l termine",
+              "type": "text"
+            },
+            {
+              "address": "D8",
+              "value": "Debiti m/l termine",
+              "type": "text"
+            },
+            {
+              "address": "F8",
+              "value": "Rigidità delle fonti =",
+              "type": "text"
+            },
+            {
+              "address": "G8",
+              "value": "Rigidità delle fonti =",
+              "type": "text"
+            },
+            {
+              "address": "H8",
+              "value": "Capitale acquisito",
+              "type": "text"
+            },
+            {
+              "address": "K8",
+              "value": "Margine di tesoreria =",
+              "type": "text"
+            },
+            {
+              "address": "L8",
+              "value": "Liquidità",
+              "type": "text"
+            },
+            {
+              "address": "M8",
+              "value": "Passività correnti",
+              "type": "text"
+            },
+            {
+              "address": "A9",
+              "value": "Liquidità differite",
+              "type": "text"
+            },
+            {
+              "address": "B9",
+              "value": "Attivo circolante",
+              "type": "text"
+            },
+            {
+              "address": "C9",
+              "value": "Debiti breve termine",
+              "type": "text"
+            },
+            {
+              "address": "D9",
+              "value": "Debiti breve termine",
+              "type": "text"
+            },
+            {
+              "address": "F9",
+              "value": "Elasticità delle fonti =",
+              "type": "text"
+            },
+            {
+              "address": "G9",
+              "value": "Elasticità delle fonti =",
+              "type": "text"
+            },
+            {
+              "address": "H9",
+              "value": "Passività correnti",
+              "type": "text"
+            },
+            {
+              "address": "A10",
+              "value": "Liquidità differite",
+              "type": "text"
+            },
+            {
+              "address": "B10",
+              "value": "Attivo circolante",
+              "type": "text"
+            },
+            {
+              "address": "C10",
+              "value": "Debiti breve termine",
+              "type": "text"
+            },
+            {
+              "address": "D10",
+              "value": "Debiti breve termine",
+              "type": "text"
+            },
+            {
+              "address": "F10",
+              "value": "Elasticità delle fonti =",
+              "type": "text"
+            },
+            {
+              "address": "G10",
+              "value": "Elasticità delle fonti =",
+              "type": "text"
+            },
+            {
+              "address": "H10",
+              "value": "Capitale acquisito",
+              "type": "text"
+            },
+            {
+              "address": "K10",
+              "value": "Struttura e situazione patrimoniale %",
+              "type": "text"
+            },
+            {
+              "address": "L10",
+              "value": "Struttura e situazione patrimoniale %",
+              "type": "text"
+            },
+            {
+              "address": "M10",
+              "value": "Struttura e situazione patrimoniale %",
+              "type": "text"
+            },
+            {
+              "address": "A11",
+              "value": "Immediate",
+              "type": "text"
+            },
+            {
+              "address": "B11",
+              "value": "Attivo circolante",
+              "type": "text"
+            },
+            {
+              "address": "C11",
+              "value": "Debiti breve termine",
+              "type": "text"
+            },
+            {
+              "address": "D11",
+              "value": "Debiti breve termine",
+              "type": "text"
+            },
+            {
+              "address": "K11",
+              "value": "Patrimonio netto tangibile =",
+              "type": "text"
+            },
+            {
+              "address": "L11",
+              "value": "Patrimonio netto -",
+              "type": "text"
+            },
+            {
+              "address": "M11",
+              "value": "Imm. Immateriali",
+              "type": "text"
+            },
+            {
+              "address": "F12",
+              "value": "Indici finanziari",
+              "type": "text"
+            },
+            {
+              "address": "G12",
+              "value": "Indici finanziari",
+              "type": "text"
+            },
+            {
+              "address": "H12",
+              "value": "Indici finanziari",
+              "type": "text"
+            },
+            {
+              "address": "I12",
+              "value": "Indici finanziari",
+              "type": "text"
+            },
+            {
+              "address": "F13",
+              "value": "Disponibilità =",
+              "type": "text"
+            },
+            {
+              "address": "G13",
+              "value": "Disponibilità =",
+              "type": "text"
+            },
+            {
+              "address": "H13",
+              "value": "Attivo circolante",
+              "type": "text"
+            },
+            {
+              "address": "I13",
+              "value": "Attivo circolante",
+              "type": "text"
+            },
+            {
+              "address": "F14",
+              "value": "Disponibilità =",
+              "type": "text"
+            },
+            {
+              "address": "G14",
+              "value": "Disponibilità =",
+              "type": "text"
+            },
+            {
+              "address": "H14",
+              "value": "Passività correnti",
+              "type": "text"
+            },
+            {
+              "address": "I14",
+              "value": "Passività correnti",
+              "type": "text"
+            },
+            {
+              "address": "F15",
+              "value": "Liquidità =",
+              "type": "text"
+            },
+            {
+              "address": "G15",
+              "value": "Liquidità =",
+              "type": "text"
+            },
+            {
+              "address": "H15",
+              "value": "Immediate + differite",
+              "type": "text"
+            },
+            {
+              "address": "I15",
+              "value": "Immediate + differite",
+              "type": "text"
+            },
+            {
+              "address": "F16",
+              "value": "Liquidità =",
+              "type": "text"
+            },
+            {
+              "address": "G16",
+              "value": "Liquidità =",
+              "type": "text"
+            },
+            {
+              "address": "H16",
+              "value": "Passività correnti",
+              "type": "text"
+            },
+            {
+              "address": "I16",
+              "value": "Passività correnti",
+              "type": "text"
+            },
+            {
+              "address": "K16",
+              "value": "Leva finanziaria se ROI > i: positiva",
+              "type": "text"
+            },
+            {
+              "address": "F17",
+              "value": "Autocopertura =",
+              "type": "text"
+            },
+            {
+              "address": "G17",
+              "value": "Autocopertura =",
+              "type": "text"
+            },
+            {
+              "address": "H17",
+              "value": "Patrimonio netto",
+              "type": "text"
+            },
+            {
+              "address": "I17",
+              "value": "Patrimonio netto",
+              "type": "text"
+            },
+            {
+              "address": "F18",
+              "value": "Autocopertura =",
+              "type": "text"
+            },
+            {
+              "address": "G18",
+              "value": "Autocopertura =",
+              "type": "text"
+            },
+            {
+              "address": "H18",
+              "value": "Immobilizzazioni",
+              "type": "text"
+            },
+            {
+              "address": "I18",
+              "value": "Immobilizzazioni",
+              "type": "text"
+            },
+            {
+              "address": "F19",
+              "value": "Copertura =",
+              "type": "text"
+            },
+            {
+              "address": "G19",
+              "value": "Copertura =",
+              "type": "text"
+            },
+            {
+              "address": "H19",
+              "value": "Capitale permanente",
+              "type": "text"
+            },
+            {
+              "address": "I19",
+              "value": "Capitale permanente",
+              "type": "text"
+            },
+            {
+              "address": "F20",
+              "value": "Copertura =",
+              "type": "text"
+            },
+            {
+              "address": "G20",
+              "value": "Copertura =",
+              "type": "text"
+            },
+            {
+              "address": "H20",
+              "value": "Immobilizzazioni",
+              "type": "text"
+            },
+            {
+              "address": "I20",
+              "value": "Immobilizzazioni",
+              "type": "text"
+            },
+            {
+              "address": "F22",
+              "value": "Struttura e situazione patrimoniale %",
+              "type": "text"
+            },
+            {
+              "address": "G22",
+              "value": "Struttura e situazione patrimoniale %",
+              "type": "text"
+            },
+            {
+              "address": "H22",
+              "value": "Struttura e situazione patrimoniale %",
+              "type": "text"
+            },
+            {
+              "address": "I22",
+              "value": "Struttura e situazione patrimoniale %",
+              "type": "text"
+            },
+            {
+              "address": "F23",
+              "value": "Indipendenza finanziaria =",
+              "type": "text"
+            },
+            {
+              "address": "G23",
+              "value": "Indipendenza finanziaria =",
+              "type": "text"
+            },
+            {
+              "address": "H23",
+              "value": "Patrimonio netto",
+              "type": "text"
+            },
+            {
+              "address": "I23",
+              "value": "Patrimonio netto",
+              "type": "text"
+            },
+            {
+              "address": "F24",
+              "value": "Indipendenza finanziaria =",
+              "type": "text"
+            },
+            {
+              "address": "G24",
+              "value": "Indipendenza finanziaria =",
+              "type": "text"
+            },
+            {
+              "address": "H24",
+              "value": "Capitale acquisito",
+              "type": "text"
+            },
+            {
+              "address": "I24",
+              "value": "Capitale acquisito",
+              "type": "text"
+            },
+            {
+              "address": "F25",
+              "value": "Solidità del capitale sociale =",
+              "type": "text"
+            },
+            {
+              "address": "G25",
+              "value": "Solidità del capitale sociale =",
+              "type": "text"
+            },
+            {
+              "address": "H25",
+              "value": "Patrimonio netto",
+              "type": "text"
+            },
+            {
+              "address": "F26",
+              "value": "Solidità del capitale sociale =",
+              "type": "text"
+            },
+            {
+              "address": "G26",
+              "value": "Solidità del capitale sociale =",
+              "type": "text"
+            },
+            {
+              "address": "H26",
+              "value": "Capitale Sociale",
+              "type": "text"
+            },
+            {
+              "address": "K27",
+              "value": "Grado di indebitamento ",
+              "type": "text"
+            },
+            {
+              "address": "F28",
+              "value": "Indicatori economici",
+              "type": "text"
+            },
+            {
+              "address": "G28",
+              "value": "Indicatori economici",
+              "type": "text"
+            },
+            {
+              "address": "H28",
+              "value": "Indicatori economici",
+              "type": "text"
+            },
+            {
+              "address": "I28",
+              "value": "Indicatori economici",
+              "type": "text"
+            },
+            {
+              "address": "F29",
+              "value": "ROI =",
+              "type": "text"
+            },
+            {
+              "address": "G29",
+              "value": "ROI =",
+              "type": "text"
+            },
+            {
+              "address": "H29",
+              "value": "Reddito operativo",
+              "type": "text"
+            },
+            {
+              "address": "I29",
+              "value": "Reddito operativo",
+              "type": "text"
+            },
+            {
+              "address": "F30",
+              "value": "ROI =",
+              "type": "text"
+            },
+            {
+              "address": "G30",
+              "value": "ROI =",
+              "type": "text"
+            },
+            {
+              "address": "H30",
+              "value": "Tot impieghi",
+              "type": "text"
+            },
+            {
+              "address": "I30",
+              "value": "Tot impieghi",
+              "type": "text"
+            },
+            {
+              "address": "F31",
+              "value": "ROS =",
+              "type": "text"
+            },
+            {
+              "address": "G31",
+              "value": "ROS =",
+              "type": "text"
+            },
+            {
+              "address": "H31",
+              "value": "Reddito operativo",
+              "type": "text"
+            },
+            {
+              "address": "I31",
+              "value": "Reddito operativo",
+              "type": "text"
+            },
+            {
+              "address": "F32",
+              "value": "ROS =",
+              "type": "text"
+            },
+            {
+              "address": "G32",
+              "value": "ROS =",
+              "type": "text"
+            },
+            {
+              "address": "H32",
+              "value": "Ricavi di vendita",
+              "type": "text"
+            },
+            {
+              "address": "I32",
+              "value": "Ricavi di vendita",
+              "type": "text"
+            },
+            {
+              "address": "F33",
+              "value": "Rotazione del capitale investito =",
+              "type": "text"
+            },
+            {
+              "address": "G33",
+              "value": "Rotazione del capitale investito =",
+              "type": "text"
+            },
+            {
+              "address": "H33",
+              "value": "Ricavi di vendita",
+              "type": "text"
+            },
+            {
+              "address": "I33",
+              "value": "Ricavi di vendita",
+              "type": "text"
+            },
+            {
+              "address": "F34",
+              "value": "Rotazione del capitale investito =",
+              "type": "text"
+            },
+            {
+              "address": "G34",
+              "value": "Rotazione del capitale investito =",
+              "type": "text"
+            },
+            {
+              "address": "H34",
+              "value": "Tot impieghi",
+              "type": "text"
+            },
+            {
+              "address": "I34",
+              "value": "Tot impieghi",
+              "type": "text"
+            },
+            {
+              "address": "F35",
+              "value": "ROE =",
+              "type": "text"
+            },
+            {
+              "address": "G35",
+              "value": "ROE =",
+              "type": "text"
+            },
+            {
+              "address": "H35",
+              "value": "Utile",
+              "type": "text"
+            },
+            {
+              "address": "I35",
+              "value": "Utile",
+              "type": "text"
+            },
+            {
+              "address": "F36",
+              "value": "ROE =",
+              "type": "text"
+            },
+            {
+              "address": "G36",
+              "value": "ROE =",
+              "type": "text"
+            },
+            {
+              "address": "H36",
+              "value": "Capitale proprio",
+              "type": "text"
+            },
+            {
+              "address": "I36",
+              "value": "Capitale proprio",
+              "type": "text"
+            }
+          ],
+          "mergedCells": [],
+          "namedRanges": []
+        }
+      ],
+      "inputZones": []
+    },
+    {
+      "workbookName": "Stato patrimoniale e conto economico.xlsx",
+      "sheets": [
+        {
+          "name": "Stato patrimoniale",
+          "usedRange": {
+            "startRow": 1,
+            "endRow": 65,
+            "startCol": 1,
+            "endCol": 4
+          },
+          "formulaCells": [
+            {
+              "address": "D14",
+              "value": {
+                "formula": "SUM(D4:D12)"
+              },
+              "type": "formula",
+              "formula": "SUM(D4:D12)"
+            },
+            {
+              "address": "D21",
+              "value": {
+                "formula": "SUM(D17:D20)"
+              },
+              "type": "formula",
+              "formula": "SUM(D17:D20)"
+            },
+            {
+              "address": "B34",
+              "value": {
+                "formula": "SUM(B5:B33)"
+              },
+              "type": "formula",
+              "formula": "SUM(B5:B33)"
+            },
+            {
+              "address": "D41",
+              "value": {
+                "formula": "SUM(D26:D40)"
+              },
+              "type": "formula",
+              "formula": "SUM(D26:D40)"
+            },
+            {
+              "address": "D44",
+              "value": {
+                "formula": "SUM(D14+D21+D23+D41+D43)"
+              },
+              "type": "formula",
+              "formula": "SUM(D14+D21+D23+D41+D43)"
+            },
+            {
+              "address": "B63",
+              "value": {
+                "formula": "SUM(B36:B62)"
+              },
+              "type": "formula",
+              "formula": "SUM(B36:B62)"
+            },
+            {
+              "address": "B65",
+              "value": {
+                "formula": "B3+B34+B63+B64"
+              },
+              "type": "formula",
+              "formula": "B3+B34+B63+B64"
+            }
+          ],
+          "numericCells": [],
+          "textCells": [
+            {
+              "address": "A1",
+              "value": "STATO PATRIMONIALE",
+              "type": "text"
+            },
+            {
+              "address": "B1",
+              "value": "STATO PATRIMONIALE",
+              "type": "text"
+            },
+            {
+              "address": "C1",
+              "value": "STATO PATRIMONIALE",
+              "type": "text"
+            },
+            {
+              "address": "D1",
+              "value": "STATO PATRIMONIALE",
+              "type": "text"
+            },
+            {
+              "address": "A2",
+              "value": "ATTIVO",
+              "type": "text"
+            },
+            {
+              "address": "C2",
+              "value": "PASSIVO",
+              "type": "text"
+            },
+            {
+              "address": "A3",
+              "value": "A) CREDITI VERSO SOCI PER VERSAMENTI ANCORA DOVUTI",
+              "type": "text"
+            },
+            {
+              "address": "C3",
+              "value": "A) PATRIMONIO NETTO",
+              "type": "text"
+            },
+            {
+              "address": "A4",
+              "value": "B) IMMOBILIZZAZIONI ",
+              "type": "text"
+            },
+            {
+              "address": "C4",
+              "value": "   I - Capitale",
+              "type": "text"
+            },
+            {
+              "address": "A5",
+              "value": "  I - IMMOBILIZZAZIONI IMMATERIALI",
+              "type": "text"
+            },
+            {
+              "address": "C5",
+              "value": "   II - Riserva di sovrapprezzo azioni",
+              "type": "text"
+            },
+            {
+              "address": "A6",
+              "value": "     1) Costi d'impianto e di ampliamento",
+              "type": "text"
+            },
+            {
+              "address": "C6",
+              "value": "   III - Riserva di rivalutazione",
+              "type": "text"
+            },
+            {
+              "address": "A7",
+              "value": "     2) Costi di ricerca, sviluppo e di pubblicità",
+              "type": "text"
+            },
+            {
+              "address": "C7",
+              "value": "   IV - Riserva legale",
+              "type": "text"
+            },
+            {
+              "address": "A8",
+              "value": "     3) Diritto di brevetto industriale e di utilizzo delle opere d'ingegno",
+              "type": "text"
+            },
+            {
+              "address": "C8",
+              "value": "   V - Riserva statutaria",
+              "type": "text"
+            },
+            {
+              "address": "A9",
+              "value": "     4) Concessioni, licenze, marchi e diritti simili",
+              "type": "text"
+            },
+            {
+              "address": "C9",
+              "value": "   VI - Altre riserve distintamente indicate",
+              "type": "text"
+            },
+            {
+              "address": "A10",
+              "value": "     5) Avviamento",
+              "type": "text"
+            },
+            {
+              "address": "C10",
+              "value": "   VII - Riserva per operazioni di copertura dei flussi finanziari attesi",
+              "type": "text"
+            },
+            {
+              "address": "A11",
+              "value": "     6) Immobilizzazioni in corso e acconti",
+              "type": "text"
+            },
+            {
+              "address": "C11",
+              "value": "   VIII - Utile (perdite) portate a nuovo",
+              "type": "text"
+            },
+            {
+              "address": "A12",
+              "value": "     7) Altre",
+              "type": "text"
+            },
+            {
+              "address": "C12",
+              "value": "   IX - Utile (perdita) dell'esercizio ",
+              "type": "text"
+            },
+            {
+              "address": "A13",
+              "value": "  II - IMMOBILIZZAZIONI MATERIALI",
+              "type": "text"
+            },
+            {
+              "address": "C13",
+              "value": "   X - Riserva negativa per azioni proprie in portafoglio",
+              "type": "text"
+            },
+            {
+              "address": "A14",
+              "value": "     1) Terreni e fabbricati",
+              "type": "text"
+            },
+            {
+              "address": "C14",
+              "value": "TOTALE PATRIMONIO NETTO ( A )",
+              "type": "text"
+            },
+            {
+              "address": "A15",
+              "value": "     2) Impianti e macchinari",
+              "type": "text"
+            },
+            {
+              "address": "A16",
+              "value": "     3) Attrezzature industriali e commerciali",
+              "type": "text"
+            },
+            {
+              "address": "C16",
+              "value": "B) FONDI PER RISCHI ED ONERI",
+              "type": "text"
+            },
+            {
+              "address": "A17",
+              "value": "     4) Altri beni",
+              "type": "text"
+            },
+            {
+              "address": "C17",
+              "value": "     1) Per trattamento di quiescenza ed obblighi simili",
+              "type": "text"
+            },
+            {
+              "address": "A18",
+              "value": "     5) Immobilizzazioni in corso e acconti",
+              "type": "text"
+            },
+            {
+              "address": "C18",
+              "value": "     2) Per imposte, anche differite",
+              "type": "text"
+            },
+            {
+              "address": "A19",
+              "value": "  III - IMMOBILIZZAZIONI FINANZIARIE",
+              "type": "text"
+            },
+            {
+              "address": "C19",
+              "value": "     3) Strumenti finanziari derivati passivi",
+              "type": "text"
+            },
+            {
+              "address": "A20",
+              "value": "     1) Partecipazioni ",
+              "type": "text"
+            },
+            {
+              "address": "C20",
+              "value": "     4) Altri fondi",
+              "type": "text"
+            },
+            {
+              "address": "A21",
+              "value": "       a) imprese controllate",
+              "type": "text"
+            },
+            {
+              "address": "C21",
+              "value": "TOTALE FONDI PER RISCHI ED ONERI ( B )",
+              "type": "text"
+            },
+            {
+              "address": "A22",
+              "value": "       b) imprese collegate",
+              "type": "text"
+            },
+            {
+              "address": "A23",
+              "value": "       c) imprese controllanti",
+              "type": "text"
+            },
+            {
+              "address": "C23",
+              "value": "C) TRATTAMENTO DI FINE RAPPORTO",
+              "type": "text"
+            },
+            {
+              "address": "A24",
+              "value": "       d) imprese sottoposte al controllo delle controllanti",
+              "type": "text"
+            },
+            {
+              "address": "A25",
+              "value": "       d bis) altre imprese",
+              "type": "text"
+            },
+            {
+              "address": "C25",
+              "value": "D) DEBITI",
+              "type": "text"
+            },
+            {
+              "address": "A26",
+              "value": "     2) Crediti",
+              "type": "text"
+            },
+            {
+              "address": "C26",
+              "value": "     1) Obbligazioni ",
+              "type": "text"
+            },
+            {
+              "address": "A27",
+              "value": "       a) verso imprese controllate",
+              "type": "text"
+            },
+            {
+              "address": "C27",
+              "value": "     2) Obbligazioni convertibili ",
+              "type": "text"
+            },
+            {
+              "address": "A28",
+              "value": "       b) verso imprese collegate",
+              "type": "text"
+            },
+            {
+              "address": "C28",
+              "value": "     3) Debiti verso soci per finanziamenti",
+              "type": "text"
+            },
+            {
+              "address": "A29",
+              "value": "       c) verso controllanti",
+              "type": "text"
+            },
+            {
+              "address": "C29",
+              "value": "     4) Debiti verso banche ",
+              "type": "text"
+            },
+            {
+              "address": "A30",
+              "value": "       d) verso imprese sottoposte al controllo delle controllanti",
+              "type": "text"
+            },
+            {
+              "address": "C30",
+              "value": "     5) Debiti verso altri finanziatori ",
+              "type": "text"
+            },
+            {
+              "address": "A31",
+              "value": "       d bis) verso altri",
+              "type": "text"
+            },
+            {
+              "address": "C31",
+              "value": "     6) Acconti ",
+              "type": "text"
+            },
+            {
+              "address": "A32",
+              "value": "     3) Altri titoli",
+              "type": "text"
+            },
+            {
+              "address": "C32",
+              "value": "     7) Debiti verso fornitori ",
+              "type": "text"
+            },
+            {
+              "address": "A33",
+              "value": "     4) Azioni proprie",
+              "type": "text"
+            },
+            {
+              "address": "C33",
+              "value": "     8) Debiti rappresentati da titoli di credito",
+              "type": "text"
+            },
+            {
+              "address": "A34",
+              "value": "TOTALE IMMOBILIZZAZIONI ( B )",
+              "type": "text"
+            },
+            {
+              "address": "C34",
+              "value": "     9) Debiti verso imprese controllate ",
+              "type": "text"
+            },
+            {
+              "address": "A35",
+              "value": "C) ATTIVO CIRCOLANTE",
+              "type": "text"
+            },
+            {
+              "address": "C35",
+              "value": "   10) Debiti verso imprese collegate ",
+              "type": "text"
+            },
+            {
+              "address": "A36",
+              "value": "  I - RIMANENZE",
+              "type": "text"
+            },
+            {
+              "address": "C36",
+              "value": "   11) Debiti verso imprese controllanti ",
+              "type": "text"
+            },
+            {
+              "address": "A37",
+              "value": "     1) Materie prime, sussidiarie e di consumo",
+              "type": "text"
+            },
+            {
+              "address": "C37",
+              "value": "   11 bis) Debiti verso imprese sottoposte al controllo delle controllanti",
+              "type": "text"
+            },
+            {
+              "address": "A38",
+              "value": "     2) Prodotti in corso di lavorazione e semilavorati",
+              "type": "text"
+            },
+            {
+              "address": "C38",
+              "value": "   12) Debiti tributari ",
+              "type": "text"
+            },
+            {
+              "address": "A39",
+              "value": "     3) Lavori in corso su ordinazione",
+              "type": "text"
+            },
+            {
+              "address": "C39",
+              "value": "   13) Debiti verso Istituti di prev. e sicurezza sociale ",
+              "type": "text"
+            },
+            {
+              "address": "A40",
+              "value": "     4) Prodotti finiti e merci",
+              "type": "text"
+            },
+            {
+              "address": "C40",
+              "value": "   14) Altri debiti",
+              "type": "text"
+            },
+            {
+              "address": "A41",
+              "value": "     5) Acconti",
+              "type": "text"
+            },
+            {
+              "address": "C41",
+              "value": "TOTALE DEBITI ( D )",
+              "type": "text"
+            },
+            {
+              "address": "A42",
+              "value": "  II - CREDITI",
+              "type": "text"
+            },
+            {
+              "address": "A43",
+              "value": "     1) Verso clienti",
+              "type": "text"
+            },
+            {
+              "address": "C43",
+              "value": "E) RATEI E RISCONTI",
+              "type": "text"
+            },
+            {
+              "address": "A44",
+              "value": "     2) Verso imprese controllate",
+              "type": "text"
+            },
+            {
+              "address": "C44",
+              "value": "TOTALE (A + B + C + D + E)",
+              "type": "text"
+            },
+            {
+              "address": "A45",
+              "value": "     3) Verso imprese collegate",
+              "type": "text"
+            },
+            {
+              "address": "A46",
+              "value": "     4) Verso imprese controllanti",
+              "type": "text"
+            },
+            {
+              "address": "A47",
+              "value": "     4) Verso imprese sottoposte al controllo delle controllanti",
+              "type": "text"
+            },
+            {
+              "address": "A48",
+              "value": "     5-bis) Crediti tributari",
+              "type": "text"
+            },
+            {
+              "address": "A49",
+              "value": "     5-ter) Imposte anticipate",
+              "type": "text"
+            },
+            {
+              "address": "A50",
+              "value": "     5 quater) Verso altri ",
+              "type": "text"
+            },
+            {
+              "address": "A51",
+              "value": "  III - ATTIVITA' FINANZIARIE CHE NON COST. IMMOBILIZZAZIONI",
+              "type": "text"
+            },
+            {
+              "address": "A52",
+              "value": "     1) Partecipazioni in imprese controllate",
+              "type": "text"
+            },
+            {
+              "address": "A53",
+              "value": "     2) Partecipazioni in imprese collegate",
+              "type": "text"
+            },
+            {
+              "address": "A54",
+              "value": "     3) Partecipazioni in imprese controllanti",
+              "type": "text"
+            },
+            {
+              "address": "A55",
+              "value": "     3 bis) Partecipazioni in imprese sottoposte al controllo delle controllanti",
+              "type": "text"
+            },
+            {
+              "address": "A56",
+              "value": "     4) Altre partecipazioni",
+              "type": "text"
+            },
+            {
+              "address": "A57",
+              "value": "     5) Strumenti finanziari derivati attivi",
+              "type": "text"
+            },
+            {
+              "address": "A58",
+              "value": "     6) Altri titoli",
+              "type": "text"
+            },
+            {
+              "address": "A59",
+              "value": "  IV - DISPONIBILITA' LIQUIDE",
+              "type": "text"
+            },
+            {
+              "address": "A60",
+              "value": "     1) Depositi bancari e postali",
+              "type": "text"
+            },
+            {
+              "address": "A61",
+              "value": "     2) Assegni",
+              "type": "text"
+            },
+            {
+              "address": "A62",
+              "value": "     3) Denaro e valori in cassa",
+              "type": "text"
+            },
+            {
+              "address": "A63",
+              "value": "TOTALE ATTIVO CIRCOLANTE (C )",
+              "type": "text"
+            },
+            {
+              "address": "A64",
+              "value": "D) RATEI E RISCONTI ",
+              "type": "text"
+            },
+            {
+              "address": "A65",
+              "value": "TOTALE (A + B + C + D)",
+              "type": "text"
+            }
+          ],
+          "mergedCells": [],
+          "namedRanges": []
+        },
+        {
+          "name": "Conto economico",
+          "usedRange": {
+            "startRow": 1,
+            "endRow": 54,
+            "startCol": 1,
+            "endCol": 2
+          },
+          "formulaCells": [
+            {
+              "address": "B8",
+              "value": {
+                "formula": "SUM(B3:B7)"
+              },
+              "type": "formula",
+              "formula": "SUM(B3:B7)"
+            },
+            {
+              "address": "B28",
+              "value": {
+                "formula": "SUM(B10:B27)"
+              },
+              "type": "formula",
+              "formula": "SUM(B10:B27)"
+            },
+            {
+              "address": "B29",
+              "value": {
+                "formula": "B8-B28"
+              },
+              "type": "formula",
+              "formula": "B8-B28"
+            },
+            {
+              "address": "B39",
+              "value": {
+                "formula": "SUM(B30:B38)"
+              },
+              "type": "formula",
+              "formula": "SUM(B30:B38)"
+            },
+            {
+              "address": "B51",
+              "value": {
+                "formula": "SUM(B40:B49)"
+              },
+              "type": "formula",
+              "formula": "SUM(B40:B49)"
+            },
+            {
+              "address": "B52",
+              "value": {
+                "formula": "B29+B39+B51"
+              },
+              "type": "formula",
+              "formula": "B29+B39+B51"
+            },
+            {
+              "address": "B54",
+              "value": {
+                "formula": "B52-B53"
+              },
+              "type": "formula",
+              "formula": "B52-B53"
+            }
+          ],
+          "numericCells": [],
+          "textCells": [
+            {
+              "address": "A1",
+              "value": "CONTO ECONOMICO",
+              "type": "text"
+            },
+            {
+              "address": "B1",
+              "value": "CONTO ECONOMICO",
+              "type": "text"
+            },
+            {
+              "address": "A2",
+              "value": "A) VALORE DELLA PRODUZIONE",
+              "type": "text"
+            },
+            {
+              "address": "A3",
+              "value": "   1) Ricavi delle vendite e delle prestazioni",
+              "type": "text"
+            },
+            {
+              "address": "A4",
+              "value": "   2) Variazioni delle rim di prodotti in corso di lav, semilavorati e finiti",
+              "type": "text"
+            },
+            {
+              "address": "A5",
+              "value": "   3) Variazioni dei lavori in corso su ordinazione",
+              "type": "text"
+            },
+            {
+              "address": "B5",
+              "value": " ",
+              "type": "text"
+            },
+            {
+              "address": "A6",
+              "value": "   4) Incrementi di immobilizzazioni per lavori interni",
+              "type": "text"
+            },
+            {
+              "address": "A7",
+              "value": "   5) Altri ricavi e proventi",
+              "type": "text"
+            },
+            {
+              "address": "A8",
+              "value": "TOTALE VALORE DELLA PRODUZIONE",
+              "type": "text"
+            },
+            {
+              "address": "A9",
+              "value": "B) COSTI DELLA PRODUZIONE",
+              "type": "text"
+            },
+            {
+              "address": "A10",
+              "value": "   6) Per materie prime,sussidiarie, di consumo e di merci",
+              "type": "text"
+            },
+            {
+              "address": "A11",
+              "value": "   7) Per servizi",
+              "type": "text"
+            },
+            {
+              "address": "A12",
+              "value": "   8) Per godimento beni di terzi",
+              "type": "text"
+            },
+            {
+              "address": "A13",
+              "value": "   9) Per il personale ",
+              "type": "text"
+            },
+            {
+              "address": "A14",
+              "value": "        a) Salari e stipendi",
+              "type": "text"
+            },
+            {
+              "address": "A15",
+              "value": "        b) Oneri sociali",
+              "type": "text"
+            },
+            {
+              "address": "A16",
+              "value": "        c) Trattamento di fine rapporto",
+              "type": "text"
+            },
+            {
+              "address": "A17",
+              "value": "        d) Trattamento di quiescenza e simili",
+              "type": "text"
+            },
+            {
+              "address": "A18",
+              "value": "        e) Altri costi",
+              "type": "text"
+            },
+            {
+              "address": "A19",
+              "value": "10) Ammortamenti e svalutazioni ",
+              "type": "text"
+            },
+            {
+              "address": "A20",
+              "value": "        a) Ammortamento delle immobilizzazioni immateriali",
+              "type": "text"
+            },
+            {
+              "address": "A21",
+              "value": "        b) Ammortamento delle immobilizzazioni materiali",
+              "type": "text"
+            },
+            {
+              "address": "A22",
+              "value": "        c) Altre svalutazioni delle immobilizzazioni",
+              "type": "text"
+            },
+            {
+              "address": "A23",
+              "value": "        d) Svalutazione dei crediti compresi nell'attivo circolante e delle disponibilità liquide",
+              "type": "text"
+            },
+            {
+              "address": "A24",
+              "value": "11) Variazioni delle rim di materie prime, sussidiarie, di cons e merci",
+              "type": "text"
+            },
+            {
+              "address": "A25",
+              "value": "12) Accantonamenti per rischi",
+              "type": "text"
+            },
+            {
+              "address": "A26",
+              "value": "13) Altri accantonamenti",
+              "type": "text"
+            },
+            {
+              "address": "A27",
+              "value": "14) Oneri diversi di gestione",
+              "type": "text"
+            },
+            {
+              "address": "A28",
+              "value": "TOTALE COSTI DELLA PRODUZIONE",
+              "type": "text"
+            },
+            {
+              "address": "A29",
+              "value": "DIFFERENZA TRA VALORE E COSTI DELLA PRODUZIONE",
+              "type": "text"
+            },
+            {
+              "address": "A30",
+              "value": "C) PROVENTI ED ONERI FINANZIARI",
+              "type": "text"
+            },
+            {
+              "address": "A31",
+              "value": "15) Proventi da partecipazioni ",
+              "type": "text"
+            },
+            {
+              "address": "A32",
+              "value": "16) Altri proventi finanziari",
+              "type": "text"
+            },
+            {
+              "address": "A33",
+              "value": "      a) Da crediti iscritti nelle immobilizzazioni",
+              "type": "text"
+            },
+            {
+              "address": "A34",
+              "value": "      b) Da titoli iscritti nelle immobilizzazioni ",
+              "type": "text"
+            },
+            {
+              "address": "A35",
+              "value": "      c) Da titoli iscritti nell'attivo circolante ",
+              "type": "text"
+            },
+            {
+              "address": "A36",
+              "value": "      d) Proventi diversi dai precedenti",
+              "type": "text"
+            },
+            {
+              "address": "A37",
+              "value": "17) Interessi ed altri oneri finanziari",
+              "type": "text"
+            },
+            {
+              "address": "A38",
+              "value": "17-bis) Utili e perdite su cambi",
+              "type": "text"
+            },
+            {
+              "address": "A39",
+              "value": "TOTALE PROVENTI ED ONERI FINANZIARI",
+              "type": "text"
+            },
+            {
+              "address": "A40",
+              "value": "D) RETTIFICHE DI VALORE DI ATTIVITA' FINANZIARIE",
+              "type": "text"
+            },
+            {
+              "address": "A41",
+              "value": "18) Rivalutazioni ",
+              "type": "text"
+            },
+            {
+              "address": "A42",
+              "value": "       a) Di partecipazioni",
+              "type": "text"
+            },
+            {
+              "address": "A43",
+              "value": "       b) Di immobilizzazioni finanziarie che non costituiscono immobiliz",
+              "type": "text"
+            },
+            {
+              "address": "A44",
+              "value": "       c) Di titoli iscritti nell'attivo circolante che non cost immobiliz",
+              "type": "text"
+            },
+            {
+              "address": "A45",
+              "value": "       d) Di strumenti finanziari derivati",
+              "type": "text"
+            },
+            {
+              "address": "A46",
+              "value": "19) Svalutazioni ",
+              "type": "text"
+            },
+            {
+              "address": "A47",
+              "value": "       a) Di partecipazioni",
+              "type": "text"
+            },
+            {
+              "address": "A48",
+              "value": "       b) Di immobilizzazioni finanziarie che non costituiscono immobiliz",
+              "type": "text"
+            },
+            {
+              "address": "A49",
+              "value": "       c) Di titoli iscritti nell'attivo circolante che non cost immobiliz",
+              "type": "text"
+            },
+            {
+              "address": "A50",
+              "value": "       d) Di strumenti finanziari derivati",
+              "type": "text"
+            },
+            {
+              "address": "A51",
+              "value": "TOTALE RETTIFICHE",
+              "type": "text"
+            },
+            {
+              "address": "A52",
+              "value": "RISULTATO PRIMA DELLE IMPOSTE",
+              "type": "text"
+            },
+            {
+              "address": "A53",
+              "value": "20) Imposte sul reddito dell'esercizio, correnti, differite e anticipate",
+              "type": "text"
+            },
+            {
+              "address": "A54",
+              "value": "21) UTILE (PERDITA) DELL'ESERCIZIO",
+              "type": "text"
+            }
+          ],
+          "mergedCells": [],
+          "namedRanges": []
+        }
+      ],
+      "inputZones": []
+    },
+    {
+      "workbookName": "Stato patrimoniale riclassificato.xlsx",
+      "sheets": [
+        {
+          "name": "Foglio1",
+          "usedRange": {
+            "startRow": 1,
+            "endRow": 39,
+            "startCol": 1,
+            "endCol": 7
+          },
+          "formulaCells": [
+            {
+              "address": "D2",
+              "value": {
+                "formula": "C3+C5+C10"
+              },
+              "type": "formula",
+              "formula": "C3+C5+C10"
+            },
+            {
+              "address": "G2",
+              "value": {
+                "formula": "SUM(F3:G7)"
+              },
+              "type": "formula",
+              "formula": "SUM(F3:G7)"
+            },
+            {
+              "address": "C3",
+              "value": {
+                "formula": "B4"
+              },
+              "type": "formula",
+              "formula": "B4"
+            },
+            {
+              "address": "C5",
+              "value": {
+                "formula": "SUM(B6:D9)"
+              },
+              "type": "formula",
+              "formula": "SUM(B6:D9)"
+            },
+            {
+              "address": "G8",
+              "value": {
+                "formula": "SUM(F9:G12)"
+              },
+              "type": "formula",
+              "formula": "SUM(F9:G12)"
+            },
+            {
+              "address": "C10",
+              "value": {
+                "formula": "SUM(B12+B11)"
+              },
+              "type": "formula",
+              "formula": "SUM(B12+B11)"
+            },
+            {
+              "address": "D13",
+              "value": {
+                "formula": "C14+C19+C24"
+              },
+              "type": "formula",
+              "formula": "C14+C19+C24"
+            },
+            {
+              "address": "G13",
+              "value": {
+                "formula": "SUM(F14:G26)"
+              },
+              "type": "formula",
+              "formula": "SUM(F14:G26)"
+            },
+            {
+              "address": "C14",
+              "value": {
+                "formula": "SUM(B15:D18)"
+              },
+              "type": "formula",
+              "formula": "SUM(B15:D18)"
+            },
+            {
+              "address": "C19",
+              "value": {
+                "formula": "SUM(B20:D23)"
+              },
+              "type": "formula",
+              "formula": "SUM(B20:D23)"
+            },
+            {
+              "address": "C24",
+              "value": {
+                "formula": "SUM(B25:D26)"
+              },
+              "type": "formula",
+              "formula": "SUM(B25:D26)"
+            },
+            {
+              "address": "D27",
+              "value": {
+                "formula": "D2+D13"
+              },
+              "type": "formula",
+              "formula": "D2+D13"
+            },
+            {
+              "address": "G27",
+              "value": {
+                "formula": "G2+G8+G13"
+              },
+              "type": "formula",
+              "formula": "G2+G8+G13"
+            },
+            {
+              "address": "C30",
+              "value": {
+                "formula": "G2"
+              },
+              "type": "formula",
+              "formula": "G2"
+            },
+            {
+              "address": "E30",
+              "value": {
+                "formula": "D2"
+              },
+              "type": "formula",
+              "formula": "D2"
+            },
+            {
+              "address": "G30",
+              "value": {
+                "formula": "C30-E30"
+              },
+              "type": "formula",
+              "formula": "C30-E30"
+            },
+            {
+              "address": "C33",
+              "value": {
+                "formula": "G2+G8"
+              },
+              "type": "formula",
+              "formula": "G2+G8"
+            },
+            {
+              "address": "E33",
+              "value": {
+                "formula": "D2"
+              },
+              "type": "formula",
+              "formula": "D2"
+            },
+            {
+              "address": "G33",
+              "value": {
+                "formula": "C33-E33"
+              },
+              "type": "formula",
+              "formula": "C33-E33"
+            },
+            {
+              "address": "C36",
+              "value": {
+                "formula": "C19+C24"
+              },
+              "type": "formula",
+              "formula": "C19+C24"
+            },
+            {
+              "address": "E36",
+              "value": {
+                "formula": "G16"
+              },
+              "type": "formula",
+              "formula": "G16"
+            },
+            {
+              "address": "G36",
+              "value": {
+                "formula": "C36-E36"
+              },
+              "type": "formula",
+              "formula": "C36-E36"
+            },
+            {
+              "address": "C39",
+              "value": {
+                "formula": "D13"
+              },
+              "type": "formula",
+              "formula": "D13"
+            },
+            {
+              "address": "E39",
+              "value": {
+                "formula": "G13"
+              },
+              "type": "formula",
+              "formula": "G13"
+            },
+            {
+              "address": "G39",
+              "value": {
+                "formula": "C39-E39"
+              },
+              "type": "formula",
+              "formula": "C39-E39"
+            }
+          ],
+          "numericCells": [],
+          "textCells": [
+            {
+              "address": "A1",
+              "value": "Impieghi",
+              "type": "text"
+            },
+            {
+              "address": "B1",
+              "value": "Impieghi",
+              "type": "text"
+            },
+            {
+              "address": "C1",
+              "value": "Impieghi",
+              "type": "text"
+            },
+            {
+              "address": "D1",
+              "value": "Impieghi",
+              "type": "text"
+            },
+            {
+              "address": "E1",
+              "value": "Fonti",
+              "type": "text"
+            },
+            {
+              "address": "F1",
+              "value": "Fonti",
+              "type": "text"
+            },
+            {
+              "address": "G1",
+              "value": "Fonti",
+              "type": "text"
+            },
+            {
+              "address": "A2",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "B2",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "C2",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "E2",
+              "value": "Patrimonio netto",
+              "type": "text"
+            },
+            {
+              "address": "F2",
+              "value": "Patrimonio netto",
+              "type": "text"
+            },
+            {
+              "address": "A3",
+              "value": "Immobilizzazioni Immateriali",
+              "type": "text"
+            },
+            {
+              "address": "B3",
+              "value": "Immobilizzazioni Immateriali",
+              "type": "text"
+            },
+            {
+              "address": "E3",
+              "value": "Capitale sociale",
+              "type": "text"
+            },
+            {
+              "address": "A4",
+              "value": "Costi d'impianto e sviluppo",
+              "type": "text"
+            },
+            {
+              "address": "E4",
+              "value": "Riserva statutaria",
+              "type": "text"
+            },
+            {
+              "address": "A5",
+              "value": "Immobilizzazioni materiali",
+              "type": "text"
+            },
+            {
+              "address": "B5",
+              "value": "Immobilizzazioni materiali",
+              "type": "text"
+            },
+            {
+              "address": "E5",
+              "value": "Riserva legale",
+              "type": "text"
+            },
+            {
+              "address": "A6",
+              "value": "Terreni e fabbricati",
+              "type": "text"
+            },
+            {
+              "address": "E6",
+              "value": "Altre riserve",
+              "type": "text"
+            },
+            {
+              "address": "A7",
+              "value": "Impianti e macchinari",
+              "type": "text"
+            },
+            {
+              "address": "E7",
+              "value": "Utile",
+              "type": "text"
+            },
+            {
+              "address": "A8",
+              "value": "Attrezzature industriali e commerciali",
+              "type": "text"
+            },
+            {
+              "address": "E8",
+              "value": "Passività consolidate",
+              "type": "text"
+            },
+            {
+              "address": "F8",
+              "value": "Passività consolidate",
+              "type": "text"
+            },
+            {
+              "address": "A9",
+              "value": "Altri beni",
+              "type": "text"
+            },
+            {
+              "address": "E9",
+              "value": "Tfr",
+              "type": "text"
+            },
+            {
+              "address": "A10",
+              "value": "Immobilizzazioni finanziarie",
+              "type": "text"
+            },
+            {
+              "address": "B10",
+              "value": "Immobilizzazioni finanziarie",
+              "type": "text"
+            },
+            {
+              "address": "E10",
+              "value": "Debiti v/fornitori a lungo termine",
+              "type": "text"
+            },
+            {
+              "address": "A11",
+              "value": "Immobilizzazioni finanziarie",
+              "type": "text"
+            },
+            {
+              "address": "A12",
+              "value": "Crediti v/clienti a lunga scadenza",
+              "type": "text"
+            },
+            {
+              "address": "E12",
+              "value": "Debiti v/controllanti a lungo termine",
+              "type": "text"
+            },
+            {
+              "address": "A13",
+              "value": "Attivo corrente",
+              "type": "text"
+            },
+            {
+              "address": "B13",
+              "value": "Attivo corrente",
+              "type": "text"
+            },
+            {
+              "address": "C13",
+              "value": "Attivo corrente",
+              "type": "text"
+            },
+            {
+              "address": "E13",
+              "value": "Passività correnti",
+              "type": "text"
+            },
+            {
+              "address": "F13",
+              "value": "Passività correnti",
+              "type": "text"
+            },
+            {
+              "address": "A14",
+              "value": "Rimanenze",
+              "type": "text"
+            },
+            {
+              "address": "B14",
+              "value": "Rimanenze",
+              "type": "text"
+            },
+            {
+              "address": "E14",
+              "value": "Fondo manutenzioni programmate",
+              "type": "text"
+            },
+            {
+              "address": "A15",
+              "value": "Materie prime",
+              "type": "text"
+            },
+            {
+              "address": "E15",
+              "value": "Mutuo a breve scadenza",
+              "type": "text"
+            },
+            {
+              "address": "A16",
+              "value": "Prodotti in corso di lavorazione",
+              "type": "text"
+            },
+            {
+              "address": "E16",
+              "value": "Debiti v/controllanti",
+              "type": "text"
+            },
+            {
+              "address": "A17",
+              "value": "Prdotti finiti",
+              "type": "text"
+            },
+            {
+              "address": "E17",
+              "value": "Debiti v/banche",
+              "type": "text"
+            },
+            {
+              "address": "A18",
+              "value": "Risconti attivi",
+              "type": "text"
+            },
+            {
+              "address": "E18",
+              "value": "Debiti v/fornitori",
+              "type": "text"
+            },
+            {
+              "address": "A19",
+              "value": "Crediti (liquidità differite)",
+              "type": "text"
+            },
+            {
+              "address": "B19",
+              "value": "Crediti (liquidità differite)",
+              "type": "text"
+            },
+            {
+              "address": "E19",
+              "value": "Debiti tributari",
+              "type": "text"
+            },
+            {
+              "address": "A20",
+              "value": "Crediti v/clienti a breve scadenza",
+              "type": "text"
+            },
+            {
+              "address": "E20",
+              "value": "Debiti v/istituti previdenziali",
+              "type": "text"
+            },
+            {
+              "address": "A21",
+              "value": "Crediti v/soci a breve scadenza",
+              "type": "text"
+            },
+            {
+              "address": "E21",
+              "value": "Altri debiti",
+              "type": "text"
+            },
+            {
+              "address": "A22",
+              "value": "Ratei attivi",
+              "type": "text"
+            },
+            {
+              "address": "E22",
+              "value": "Ratei e risconti passivi",
+              "type": "text"
+            },
+            {
+              "address": "A23",
+              "value": "Crediti non immobilizzati",
+              "type": "text"
+            },
+            {
+              "address": "E23",
+              "value": "Dividendi",
+              "type": "text"
+            },
+            {
+              "address": "A24",
+              "value": "Disponibilità liquide (liquidità immediate)",
+              "type": "text"
+            },
+            {
+              "address": "B24",
+              "value": "Disponibilità liquide (liquidità immediate)",
+              "type": "text"
+            },
+            {
+              "address": "E24",
+              "value": "Fondo rischi ed oneri",
+              "type": "text"
+            },
+            {
+              "address": "A25",
+              "value": "Banca",
+              "type": "text"
+            },
+            {
+              "address": "A26",
+              "value": "cassa",
+              "type": "text"
+            },
+            {
+              "address": "A27",
+              "value": "Totale impieghi",
+              "type": "text"
+            },
+            {
+              "address": "B27",
+              "value": "Totale impieghi",
+              "type": "text"
+            },
+            {
+              "address": "C27",
+              "value": "Totale impieghi",
+              "type": "text"
+            },
+            {
+              "address": "E27",
+              "value": "Totale fonti",
+              "type": "text"
+            },
+            {
+              "address": "F27",
+              "value": "Totale fonti",
+              "type": "text"
+            },
+            {
+              "address": "A29",
+              "value": "Margine di struttura di primo livello",
+              "type": "text"
+            },
+            {
+              "address": "C29",
+              "value": "Patrimonio netto",
+              "type": "text"
+            },
+            {
+              "address": "D29",
+              "value": "Patrimonio netto",
+              "type": "text"
+            },
+            {
+              "address": "E29",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "A32",
+              "value": "Margine di struttura di secondo livello",
+              "type": "text"
+            },
+            {
+              "address": "C32",
+              "value": "Capitale permanente",
+              "type": "text"
+            },
+            {
+              "address": "D32",
+              "value": "Capitale permanente",
+              "type": "text"
+            },
+            {
+              "address": "E32",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "A35",
+              "value": "Margine di tesoreria",
+              "type": "text"
+            },
+            {
+              "address": "C35",
+              "value": "Liquidità",
+              "type": "text"
+            },
+            {
+              "address": "D35",
+              "value": "Liquidità",
+              "type": "text"
+            },
+            {
+              "address": "E35",
+              "value": "Passivo corrente",
+              "type": "text"
+            },
+            {
+              "address": "A38",
+              "value": "Capitale circolante netto",
+              "type": "text"
+            },
+            {
+              "address": "C38",
+              "value": "Attivo Corrente",
+              "type": "text"
+            },
+            {
+              "address": "D38",
+              "value": "Attivo Corrente",
+              "type": "text"
+            },
+            {
+              "address": "E38",
+              "value": "Passivo corrente",
+              "type": "text"
+            }
+          ],
+          "mergedCells": [],
+          "namedRanges": []
+        },
+        {
+          "name": "Foglio2",
+          "usedRange": {
+            "startRow": 1,
+            "endRow": 27,
+            "startCol": 1,
+            "endCol": 7
+          },
+          "formulaCells": [
+            {
+              "address": "D2",
+              "value": {
+                "formula": "C3+C8+C13"
+              },
+              "type": "formula",
+              "formula": "C3+C8+C13"
+            },
+            {
+              "address": "G2",
+              "value": {
+                "formula": "SUM(F3:G15)"
+              },
+              "type": "formula",
+              "formula": "SUM(F3:G15)"
+            },
+            {
+              "address": "C3",
+              "value": {
+                "formula": "SUM(B4:D7)"
+              },
+              "type": "formula",
+              "formula": "SUM(B4:D7)"
+            },
+            {
+              "address": "C8",
+              "value": {
+                "formula": "SUM(B9:D12)"
+              },
+              "type": "formula",
+              "formula": "SUM(B9:D12)"
+            },
+            {
+              "address": "C13",
+              "value": {
+                "formula": "SUM(B14:D15)"
+              },
+              "type": "formula",
+              "formula": "SUM(B14:D15)"
+            },
+            {
+              "address": "G14",
+              "value": {
+                "formula": "SUM(F15:G18)"
+              },
+              "type": "formula",
+              "formula": "SUM(F15:G18)"
+            },
+            {
+              "address": "D16",
+              "value": {
+                "formula": "C17+C19+C24"
+              },
+              "type": "formula",
+              "formula": "C17+C19+C24"
+            },
+            {
+              "address": "C17",
+              "value": {
+                "formula": "B18"
+              },
+              "type": "formula",
+              "formula": "B18"
+            },
+            {
+              "address": "C19",
+              "value": {
+                "formula": "SUM(B20:D23)"
+              },
+              "type": "formula",
+              "formula": "SUM(B20:D23)"
+            },
+            {
+              "address": "G19",
+              "value": {
+                "formula": "SUM(F20:G24)"
+              },
+              "type": "formula",
+              "formula": "SUM(F20:G24)"
+            },
+            {
+              "address": "C24",
+              "value": {
+                "formula": "SUM(B26+B25)"
+              },
+              "type": "formula",
+              "formula": "SUM(B26+B25)"
+            },
+            {
+              "address": "D27",
+              "value": {
+                "formula": "D2+D13"
+              },
+              "type": "formula",
+              "formula": "D2+D13"
+            },
+            {
+              "address": "G27",
+              "value": {
+                "formula": "G2+G8+G13"
+              },
+              "type": "formula",
+              "formula": "G2+G8+G13"
+            }
+          ],
+          "numericCells": [],
+          "textCells": [
+            {
+              "address": "A1",
+              "value": "Impieghi",
+              "type": "text"
+            },
+            {
+              "address": "B1",
+              "value": "Impieghi",
+              "type": "text"
+            },
+            {
+              "address": "C1",
+              "value": "Impieghi",
+              "type": "text"
+            },
+            {
+              "address": "D1",
+              "value": "Impieghi",
+              "type": "text"
+            },
+            {
+              "address": "E1",
+              "value": "Fonti",
+              "type": "text"
+            },
+            {
+              "address": "F1",
+              "value": "Fonti",
+              "type": "text"
+            },
+            {
+              "address": "G1",
+              "value": "Fonti",
+              "type": "text"
+            },
+            {
+              "address": "A2",
+              "value": "Attivo corrente",
+              "type": "text"
+            },
+            {
+              "address": "B2",
+              "value": "Attivo corrente",
+              "type": "text"
+            },
+            {
+              "address": "C2",
+              "value": "Attivo corrente",
+              "type": "text"
+            },
+            {
+              "address": "E2",
+              "value": "Passività correnti",
+              "type": "text"
+            },
+            {
+              "address": "F2",
+              "value": "Passività correnti",
+              "type": "text"
+            },
+            {
+              "address": "A3",
+              "value": "Rimanenze",
+              "type": "text"
+            },
+            {
+              "address": "B3",
+              "value": "Rimanenze",
+              "type": "text"
+            },
+            {
+              "address": "E3",
+              "value": "Fondo manutenzioni programmate",
+              "type": "text"
+            },
+            {
+              "address": "A4",
+              "value": "Materie prime",
+              "type": "text"
+            },
+            {
+              "address": "E4",
+              "value": "Mutuo a breve scadenza",
+              "type": "text"
+            },
+            {
+              "address": "A5",
+              "value": "Prodotti in corso di lavorazione",
+              "type": "text"
+            },
+            {
+              "address": "E5",
+              "value": "Debiti v/controllanti",
+              "type": "text"
+            },
+            {
+              "address": "A6",
+              "value": "Prdotti finiti",
+              "type": "text"
+            },
+            {
+              "address": "E6",
+              "value": "Debiti v/banche",
+              "type": "text"
+            },
+            {
+              "address": "A7",
+              "value": "Risconti attivi",
+              "type": "text"
+            },
+            {
+              "address": "E7",
+              "value": "Debiti v/fornitori",
+              "type": "text"
+            },
+            {
+              "address": "A8",
+              "value": "Crediti (liquidità differite)",
+              "type": "text"
+            },
+            {
+              "address": "B8",
+              "value": "Crediti (liquidità differite)",
+              "type": "text"
+            },
+            {
+              "address": "E8",
+              "value": "Debiti tributari",
+              "type": "text"
+            },
+            {
+              "address": "A9",
+              "value": "Crediti v/clienti a breve scadenza",
+              "type": "text"
+            },
+            {
+              "address": "E9",
+              "value": "Debiti v/istituti previdenziali",
+              "type": "text"
+            },
+            {
+              "address": "A10",
+              "value": "Crediti v/soci a breve scadenza",
+              "type": "text"
+            },
+            {
+              "address": "E10",
+              "value": "Altri debiti",
+              "type": "text"
+            },
+            {
+              "address": "A11",
+              "value": "Ratei attivi",
+              "type": "text"
+            },
+            {
+              "address": "E11",
+              "value": "Ratei e risconti passivi",
+              "type": "text"
+            },
+            {
+              "address": "A12",
+              "value": "Crediti non immobilizzati",
+              "type": "text"
+            },
+            {
+              "address": "E12",
+              "value": "Dividendi",
+              "type": "text"
+            },
+            {
+              "address": "A13",
+              "value": "Disponibilità liquide",
+              "type": "text"
+            },
+            {
+              "address": "B13",
+              "value": "Disponibilità liquide",
+              "type": "text"
+            },
+            {
+              "address": "E13",
+              "value": "Fondo rischi ed oneri",
+              "type": "text"
+            },
+            {
+              "address": "A14",
+              "value": "Banca",
+              "type": "text"
+            },
+            {
+              "address": "E14",
+              "value": "Passività consolidate",
+              "type": "text"
+            },
+            {
+              "address": "F14",
+              "value": "Passività consolidate",
+              "type": "text"
+            },
+            {
+              "address": "A15",
+              "value": "cassa",
+              "type": "text"
+            },
+            {
+              "address": "E15",
+              "value": "Tfr",
+              "type": "text"
+            },
+            {
+              "address": "A16",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "B16",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "C16",
+              "value": "Attivo immobilizzato",
+              "type": "text"
+            },
+            {
+              "address": "E16",
+              "value": "Debiti v/fornitori a lungo termine",
+              "type": "text"
+            },
+            {
+              "address": "A17",
+              "value": "Immobilizzazioni Immateriali",
+              "type": "text"
+            },
+            {
+              "address": "B17",
+              "value": "Immobilizzazioni Immateriali",
+              "type": "text"
+            },
+            {
+              "address": "A18",
+              "value": "Costi d'impianto e sviluppo",
+              "type": "text"
+            },
+            {
+              "address": "E18",
+              "value": "Debiti v/controllanti a lungo termine",
+              "type": "text"
+            },
+            {
+              "address": "A19",
+              "value": "Immobilizzazioni materiali",
+              "type": "text"
+            },
+            {
+              "address": "B19",
+              "value": "Immobilizzazioni materiali",
+              "type": "text"
+            },
+            {
+              "address": "E19",
+              "value": "Patrimonio netto",
+              "type": "text"
+            },
+            {
+              "address": "F19",
+              "value": "Patrimonio netto",
+              "type": "text"
+            },
+            {
+              "address": "A20",
+              "value": "Terreni e fabbricati",
+              "type": "text"
+            },
+            {
+              "address": "E20",
+              "value": "Capitale sociale",
+              "type": "text"
+            },
+            {
+              "address": "A21",
+              "value": "Impianti e macchinari",
+              "type": "text"
+            },
+            {
+              "address": "E21",
+              "value": "Riserva statutaria",
+              "type": "text"
+            },
+            {
+              "address": "A22",
+              "value": "Attrezzature industriali e commerciali",
+              "type": "text"
+            },
+            {
+              "address": "E22",
+              "value": "Riserva legale",
+              "type": "text"
+            },
+            {
+              "address": "A23",
+              "value": "Altri beni",
+              "type": "text"
+            },
+            {
+              "address": "E23",
+              "value": "Altre riserve",
+              "type": "text"
+            },
+            {
+              "address": "A24",
+              "value": "Immobilizzazioni finanziarie",
+              "type": "text"
+            },
+            {
+              "address": "B24",
+              "value": "Immobilizzazioni finanziarie",
+              "type": "text"
+            },
+            {
+              "address": "E24",
+              "value": "Utile",
+              "type": "text"
+            },
+            {
+              "address": "A25",
+              "value": "Immobilizzazioni finanziarie",
+              "type": "text"
+            },
+            {
+              "address": "A26",
+              "value": "Crediti v/clienti a lunga scadenza",
+              "type": "text"
+            },
+            {
+              "address": "A27",
+              "value": "Totale impieghi",
+              "type": "text"
+            },
+            {
+              "address": "B27",
+              "value": "Totale impieghi",
+              "type": "text"
+            },
+            {
+              "address": "C27",
+              "value": "Totale impieghi",
+              "type": "text"
+            },
+            {
+              "address": "E27",
+              "value": "Totale fonti",
+              "type": "text"
+            },
+            {
+              "address": "F27",
+              "value": "Totale fonti",
+              "type": "text"
+            }
+          ],
+          "mergedCells": [],
+          "namedRanges": []
+        }
+      ],
+      "inputZones": []
+    },
+    {
+      "workbookName": "Conto economico riclassificato.xlsx",
+      "sheets": [
+        {
+          "name": "Foglio1",
+          "usedRange": {
+            "startRow": 1,
+            "endRow": 26,
+            "startCol": 1,
+            "endCol": 2
+          },
+          "formulaCells": [
+            {
+              "address": "B7",
+              "value": {
+                "formula": "SUM(B2:B5)"
+              },
+              "type": "formula",
+              "formula": "SUM(B2:B5)"
+            },
+            {
+              "address": "B13",
+              "value": {
+                "formula": "B7-(SUM(B8:B12))"
+              },
+              "type": "formula",
+              "formula": "B7-(SUM(B8:B12))"
+            },
+            {
+              "address": "B15",
+              "value": {
+                "formula": "B13-B14"
+              },
+              "type": "formula",
+              "formula": "B13-B14"
+            },
+            {
+              "address": "B19",
+              "value": {
+                "formula": "B15-(SUM(B16:B18))"
+              },
+              "type": "formula",
+              "formula": "B15-(SUM(B16:B18))"
+            },
+            {
+              "address": "B22",
+              "value": {
+                "formula": "B19+B20+B21"
+              },
+              "type": "formula",
+              "formula": "B19+B20+B21"
+            },
+            {
+              "address": "B24",
+              "value": {
+                "formula": "B22"
+              },
+              "type": "formula",
+              "formula": "B22"
+            },
+            {
+              "address": "B26",
+              "value": {
+                "formula": "B24+B25"
+              },
+              "type": "formula",
+              "formula": "B24+B25"
+            }
+          ],
+          "numericCells": [],
+          "textCells": [
+            {
+              "address": "A1",
+              "value": "Voce",
+              "type": "text"
+            },
+            {
+              "address": "B1",
+              "value": "importo",
+              "type": "text"
+            },
+            {
+              "address": "A2",
+              "value": "Ricavi delle vendite e delle prestazioni",
+              "type": "text"
+            },
+            {
+              "address": "A3",
+              "value": "Variazioni delle rim di prodotti in corso di lav, semilavorati e finiti",
+              "type": "text"
+            },
+            {
+              "address": "A4",
+              "value": "Variazioni dei lavori in corso su ordinazione",
+              "type": "text"
+            },
+            {
+              "address": "A5",
+              "value": "Incrementi di immobilizzazioni per lavori interni",
+              "type": "text"
+            },
+            {
+              "address": "A6",
+              "value": "Altri ricavi e proventi",
+              "type": "text"
+            },
+            {
+              "address": "A7",
+              "value": "Valore della produzione",
+              "type": "text"
+            },
+            {
+              "address": "A8",
+              "value": "Per materie prime,sussidiarie, di consumo e di merci",
+              "type": "text"
+            },
+            {
+              "address": "A9",
+              "value": "Incremento materie prime, sussidiarie, di consumo",
+              "type": "text"
+            },
+            {
+              "address": "A10",
+              "value": "Costi per servizi",
+              "type": "text"
+            },
+            {
+              "address": "A11",
+              "value": "Costi per godimento di beni terzi",
+              "type": "text"
+            },
+            {
+              "address": "A12",
+              "value": "Oneri diversi di gestione",
+              "type": "text"
+            },
+            {
+              "address": "A13",
+              "value": "Valore aggiunto",
+              "type": "text"
+            },
+            {
+              "address": "A14",
+              "value": "Costo del personale",
+              "type": "text"
+            },
+            {
+              "address": "A15",
+              "value": "Margine operativo lordo (MOL o EBITDA)",
+              "type": "text"
+            },
+            {
+              "address": "A16",
+              "value": "Ammortamenti",
+              "type": "text"
+            },
+            {
+              "address": "A17",
+              "value": "Svalutazione crediti",
+              "type": "text"
+            },
+            {
+              "address": "A18",
+              "value": "Accantinamenti",
+              "type": "text"
+            },
+            {
+              "address": "A19",
+              "value": "Reddito operativo (RO o EBIT)",
+              "type": "text"
+            },
+            {
+              "address": "A20",
+              "value": "Risultato della gestione finanziaria",
+              "type": "text"
+            },
+            {
+              "address": "A21",
+              "value": "Risultato della gestione accessoria",
+              "type": "text"
+            },
+            {
+              "address": "A22",
+              "value": "Risultato economico della gestione ordinaria",
+              "type": "text"
+            },
+            {
+              "address": "A23",
+              "value": "Risultato della gestione straorinaria",
+              "type": "text"
+            },
+            {
+              "address": "A24",
+              "value": "Risultato economico prima delle imposte",
+              "type": "text"
+            },
+            {
+              "address": "A25",
+              "value": "Imposte dell'esercizio",
+              "type": "text"
+            },
+            {
+              "address": "A26",
+              "value": "Utile (perdita) dell'eserczio",
+              "type": "text"
+            }
+          ],
+          "mergedCells": [],
+          "namedRanges": []
+        }
+      ],
+      "inputZones": []
+    }
+  ]
+}
