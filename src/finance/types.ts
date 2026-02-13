@@ -72,6 +72,56 @@ export interface BusinessConfig {
   vatStatus: boolean;
   initialCash: number;
   startYear: number;
+  startMonth?: number;
+  projectionHorizon?: number;
+  currency?: string;
+  atecoCode?: string;
+  monthlyTaxBooking?: boolean;
+  vatSettlementFrequency?: 'monthly' | 'quarterly';
+  inventoryDays?: number;
+  inventoryPercentOfCOGS?: number;
+  shareCapital?: number;
+  sharePremium?: number;
+  // Working Capital (Step 8)
+  workingCapital?: {
+    ar: {
+      defaultPaymentTerms: PaymentTerms;
+      badDebtAllowance: number;
+    };
+    ap: {
+      defaultPaymentTerms: PaymentTerms;
+    };
+    inventory: {
+      enabled: boolean;
+      model: 'none' | 'simple';
+      stockDays: number;
+      inventoryPercentOfCOGS: number;
+    };
+    vat: {
+      settlement: 'monthly' | 'quarterly';
+      paymentDelay: number;
+      creditCarryForward: boolean;
+    };
+  };
+  // Financing & Equity (Step 9)
+  equity?: {
+    initialInjection: number;
+    injectionDate: number;
+    additionalInjections: any[];
+  };
+  loans?: any[];
+  grants?: any[];
+  // Taxes (Step 10)
+  taxes?: {
+    iresRate?: number; // Default 24
+    irapRate?: number; // Default 3.9
+    ires?: number; // Legacy compat
+    irap?: number; // Legacy compat
+    lossCarryForward: boolean;
+    paymentTiming: 'monthly-accrual' | 'annual-settlement';
+  };
+  provisions?: any[];
+  extraordinaryItems?: any[];
 }
 
 // Engine output types
@@ -174,5 +224,6 @@ export interface ModelOutput {
   monthlyCashflow: MonthlyCashflow[];
   annualBalanceSheet: AnnualBalanceSheet[];
   kpis: KPIs;
-  depreciation: import('./depreciation').DepreciationSchedule[];
+  depreciation: import('./depreciation').DepreciationSchedule[]; // Keep relative import as is or fix
+  narrative?: string;
 }
