@@ -13,6 +13,44 @@ import {
 import { mapItalianTermToDataKey } from './intelligentMapper.js';
 
 /**
+ * Known depreciation categories and their associated keywords for matching
+ */
+const DEPRECIATION_CATEGORIES = [
+  {
+    name: 'Immobili',
+    keywords: ['immobile', 'immobili', 'edificio', 'building', 'buildings'],
+  },
+  {
+    name: 'Impianti e macchinari',
+    keywords: ['impianto', 'impianti', 'macchinario', 'macchinari', 'plant', 'machinery'],
+  },
+  {
+    name: 'Attrezzature',
+    keywords: ['attrezzatura', 'attrezzature', 'equipment'],
+  },
+  {
+    name: 'Autoveicoli',
+    keywords: ['auto', 'veicolo', 'veicoli', 'autoveicolo', 'autoveicoli', 'vehicle', 'vehicles', 'car'],
+  },
+  {
+    name: 'Arredamenti',
+    keywords: ['arredamento', 'arredamenti', 'furniture', 'mobili'],
+  },
+  {
+    name: 'Software',
+    keywords: ['software', 'programma'],
+  },
+  {
+    name: 'Hardware',
+    keywords: ['hardware', 'computer', 'server'],
+  },
+  {
+    name: 'Altro',
+    keywords: ['altro'],
+  },
+];
+
+/**
  * Reads depreciation coefficients from the Excel template
  */
 export async function readDepreciationCoefficientsFromTemplate(
@@ -118,25 +156,9 @@ export async function readDepreciationCoefficientsFromTemplate(
  * Checks if a string is a known depreciation category
  */
 function isKnownCategory(text: string): boolean {
-  const knownCategories = [
-    'immobili',
-    'impianti',
-    'macchinari',
-    'attrezzature',
-    'autoveicoli',
-    'arredamenti',
-    'software',
-    'hardware',
-    'altro',
-    'buildings',
-    'plant',
-    'machinery',
-    'equipment',
-    'vehicles',
-    'furniture',
-  ];
-
-  return knownCategories.some(cat => text.includes(cat));
+  return DEPRECIATION_CATEGORIES.some(cat =>
+    cat.keywords.some(keyword => text.includes(keyword))
+  );
 }
 
 /**
@@ -204,29 +226,13 @@ export function mapDepreciationSchedulesToCells(
  */
 function inferCategoryFromAssetName(assetName: string): string {
   const lower = assetName.toLowerCase();
-  
-  if (lower.includes('immobile') || lower.includes('edificio') || lower.includes('building')) {
-    return 'Immobili';
+
+  for (const cat of DEPRECIATION_CATEGORIES) {
+    if (cat.keywords.some(keyword => lower.includes(keyword))) {
+      return cat.name;
+    }
   }
-  if (lower.includes('impianto') || lower.includes('macchinario') || lower.includes('plant') || lower.includes('machinery')) {
-    return 'Impianti e macchinari';
-  }
-  if (lower.includes('attrezzatura') || lower.includes('equipment')) {
-    return 'Attrezzature';
-  }
-  if (lower.includes('auto') || lower.includes('veicolo') || lower.includes('vehicle') || lower.includes('car')) {
-    return 'Autoveicoli';
-  }
-  if (lower.includes('arredamento') || lower.includes('furniture') || lower.includes('mobili')) {
-    return 'Arredamenti';
-  }
-  if (lower.includes('software') || lower.includes('programma')) {
-    return 'Software';
-  }
-  if (lower.includes('hardware') || lower.includes('computer') || lower.includes('server')) {
-    return 'Hardware';
-  }
-  
+
   return 'Altro';
 }
 
@@ -244,26 +250,12 @@ function inferCategoryFromContext(context: CellContext): string | null {
 
   const text = allText.join(' ');
 
-  if (text.includes('immobile') || text.includes('edificio') || text.includes('building')) {
-    return 'Immobili';
-  }
-  if (text.includes('impianto') || text.includes('macchinario') || text.includes('plant') || text.includes('machinery')) {
-    return 'Impianti e macchinari';
-  }
-  if (text.includes('attrezzatura') || text.includes('equipment')) {
-    return 'Attrezzature';
-  }
-  if (text.includes('auto') || text.includes('veicolo') || text.includes('vehicle')) {
-    return 'Autoveicoli';
-  }
-  if (text.includes('arredamento') || text.includes('furniture') || text.includes('mobili')) {
-    return 'Arredamenti';
-  }
-  if (text.includes('software') || text.includes('programma')) {
-    return 'Software';
-  }
-  if (text.includes('hardware') || text.includes('computer') || text.includes('server')) {
-    return 'Hardware';
+  for (const cat of DEPRECIATION_CATEGORIES) {
+    // Skip 'Altro' for context inference as it was not included in the original logic
+    if (cat.name === 'Altro') continue;
+    if (cat.keywords.some(keyword => text.includes(keyword))) {
+      return cat.name;
+    }
   }
 
   return null;
