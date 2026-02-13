@@ -1,1 +1,63 @@
-/* Base styles for FINHUB Strategy Studio */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --conta-cream: #FDFCF8;
+  --conta-coffee: #3E2723;
+  --conta-coffee-light: #5D4037;
+  --conta-gold: #C5A065;
+  --conta-gold-light: #E6D5B8;
+  --conta-sand: #F5F1E6;
+  --conta-surface: #FFFFFF;
+}
+
+body {
+  background-color: var(--conta-cream);
+  color: var(--conta-coffee);
+  font-family: 'Inter', sans-serif;
+}
+
+.bg-conta-cream { background-color: var(--conta-cream); }
+.bg-conta-coffee { background-color: var(--conta-coffee); }
+.bg-conta-gold { background-color: var(--conta-gold); }
+.bg-conta-sand { background-color: var(--conta-sand); }
+.bg-conta-surface { background-color: var(--conta-surface); }
+
+.text-conta-coffee { color: var(--conta-coffee); }
+.text-conta-gold { color: var(--conta-gold); }
+.text-conta-sand { color: var(--conta-sand); }
+
+.border-conta-gold { border-color: var(--conta-gold); }
+.border-conta-sand { border-color: var(--conta-sand); }
+
+.shadow-conta {
+  box-shadow: 0 4px 20px -2px rgba(197, 160, 101, 0.15);
+}
+
+.card-hover {
+  transition: all 0.3s ease;
+}
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px -5px rgba(197, 160, 101, 0.2);
+}
+
+/* Animations */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.animate-fade-in { animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--conta-cream);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--conta-gold-light);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--conta-gold);
+}
