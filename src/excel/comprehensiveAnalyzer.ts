@@ -288,7 +288,7 @@ async function analyzeSheet(
         });
       }
     });
-  }
+  });
 
   // Extract merged cells info
   const mergedCells: Array<{ range: string; master: string }> = [];

@@ -11,6 +11,7 @@ import {
   Briefcase, Landmark, Percent, Calendar, ClipboardCheck, ArrowRightLeft, Layers, Eye, Copy, Edit3, X,
   RefreshCw, DollarSign, Receipt, FileText, Activity, Lightbulb
 } from 'lucide-react';
+import ReportView from './src/components/ReportView';
 
 // --- Types & Interfaces ---
 
@@ -217,7 +218,7 @@ const StepAdvisor = ({ step, business, scenario }: { step: number, business: any
   if (step >= 11) return (
     <div className="bg-conta-coffee text-conta-cream p-8 rounded-[2.5rem] sticky top-32 shadow-2xl">
         <div className="flex items-center space-x-3 mb-4 text-conta-gold">
-            <Activity size={24} />
+            <img src="/logo-bull-alone.png" className="w-8 h-8 object-contain brightness-0 invert" alt="Logo" />
             <h3 className="font-black text-lg uppercase tracking-widest">Analisi Completa</h3>
         </div>
         <p className="text-sm opacity-80 leading-relaxed mb-6">
@@ -229,8 +230,8 @@ const StepAdvisor = ({ step, business, scenario }: { step: number, business: any
   return (
     <div className="bg-conta-coffee text-conta-cream p-8 rounded-[2.5rem] sticky top-32 shadow-2xl transition-all duration-500">
       <div className="flex items-center space-x-3 mb-6 text-conta-gold">
-        <div className="p-2 bg-conta-gold/10 rounded-xl">
-            <Lightbulb size={20} />
+        <div className="w-10 h-10 p-2 bg-conta-gold/10 rounded-xl flex items-center justify-center">
+             <img src="/logo-bull-alone.png" className="w-full h-full object-contain brightness-0 invert" alt="Logo" />
         </div>
         <h3 className="font-black text-xs uppercase tracking-[0.2em]">{tip.title}</h3>
       </div>
@@ -1117,103 +1118,16 @@ export default function App() {
         )}
 
         {step === 12 && output && (
-          <div className="animate-fade-in space-y-10 pb-32">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div>
-                <h2 className="text-4xl font-black text-conta-coffee tracking-tighter">Analisi Strategica</h2>
-                <p className="text-conta-gold font-bold uppercase text-[10px] tracking-widest mt-1">Comparazione Multi-Scenario</p>
-              </div>
-              <button onClick={downloadXLSX} className="px-8 py-3 bg-conta-coffee text-conta-cream font-black text-xs uppercase tracking-widest rounded-2xl flex items-center space-x-3 shadow-xl hover:bg-conta-coffee-light transition-all">
-                <FileSpreadsheet size={18} /> <span>Scarica Report Excel</span>
-              </button>
-            </div>
+            <div className="animate-fade-in">
+                 {/* Excel Download Floating Button for Report View */}
+                 <div className="flex justify-end mb-8 print:hidden">
+                    <button onClick={downloadXLSX} className="px-6 py-3 bg-white text-conta-coffee border border-conta-coffee/10 font-black text-xs uppercase tracking-widest rounded-xl flex items-center space-x-3 shadow-sm hover:bg-stone-50 transition-all">
+                        <FileSpreadsheet size={16} /> <span>Scarica Excel</span>
+                    </button>
+                 </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {output.comparisonData.map((cd, i) => (
-                <div key={i} className="p-8 bg-white rounded-[3rem] border border-stone-100 shadow-conta flex flex-col justify-between h-full">
-                  <div>
-                    <div className="flex items-center space-x-2 mb-6">
-                      <div className="w-2 h-2 rounded-full bg-conta-gold"></div>
-                      <span className="text-[10px] font-black text-stone-400 uppercase tracking-widest">{cd.scenario}</span>
-                    </div>
-                    <p className="text-3xl font-black text-conta-coffee mb-2">€{Math.round(cd.ebitdaY1).toLocaleString()}</p>
-                    <p className="text-[10px] font-black text-stone-400 uppercase tracking-widest">EBITDA Anno 1</p>
-                  </div>
-                  <div className="mt-8 pt-6 border-t border-dashed border-stone-100 flex justify-between items-center">
-                    <span className="text-[10px] font-black text-stone-400 uppercase tracking-widest">Cash:</span>
-                    <span className="text-xs font-black text-conta-gold">€{Math.round(cd.cashY1).toLocaleString()}</span>
-                  </div>
-                </div>
-              ))}
+                 <ReportView business={business} scenarios={scenarios} output={output} />
             </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              <div className="lg:col-span-2 bg-white p-10 rounded-[3.5rem] shadow-conta border border-stone-100 h-[480px]">
-                <h3 className="text-[10px] font-black text-stone-400 uppercase tracking-widest mb-8 flex items-center space-x-2">
-                  <TrendingUp size={16} /> <span>Confronto Ricavi Proiettati</span>
-                </h3>
-                <ResponsiveContainer width="100%" height="85%">
-                  <AreaChart data={output.chartData}>
-                    <defs>
-                      {Object.keys(scenarios).map((id, i) => (
-                        <linearGradient key={id} id={`grad-${id}`} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor={["#C5A065", "#5D4037", "#2E7D32", "#1565C0"][i % 4]} stopOpacity={0.1}/>
-                          <stop offset="95%" stopColor={["#C5A065", "#5D4037", "#2E7D32", "#1565C0"][i % 4]} stopOpacity={0}/>
-                        </linearGradient>
-                      ))}
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f5f1e6" />
-                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#a8a29e', fontWeight: 700}} />
-                    <YAxis axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#a8a29e', fontWeight: 700}} />
-                    <Tooltip contentStyle={{borderRadius: '16px', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.1)'}} />
-                    <Legend iconType="circle" />
-                    {Object.entries(scenarios).map(([id, s], i) => (
-                      <Area 
-                        key={id} 
-                        type="monotone" 
-                        dataKey={`s${i+1}Revenue`} 
-                        name={s.name} 
-                        stroke={["#C5A065", "#5D4037", "#2E7D32", "#1565C0"][i % 4]}
-                        fill={`url(#grad-${id})`} 
-                        strokeWidth={3}
-                      />
-                    ))}
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-
-              <div className="bg-conta-coffee p-10 rounded-[3.5rem] shadow-2xl flex flex-col justify-center text-white relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-conta-gold/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl"></div>
-                <div className="w-12 h-12 bg-conta-gold rounded-2xl flex items-center justify-center mb-6 shadow-lg shadow-conta-gold/20">
-                  <Landmark className="text-conta-coffee" size={24}/>
-                </div>
-                <h3 className="text-2xl font-black tracking-tighter mb-4 text-conta-cream">Advisor Report</h3>
-                <p className="text-conta-cream/60 text-sm leading-relaxed font-medium relative z-10">
-                  I calcoli sono certificati secondo gli standard italiani. Lo scenario ottimale evidenzia una solida struttura del capitale.
-                </p>
-                <div className="mt-10 space-y-4 relative z-10">
-                  <div className="flex items-center space-x-3 text-xs font-bold text-conta-cream/80">
-                    <CheckCircle2 size={16} className="text-conta-gold"/>
-                    <span>Normativa fiscale aggiornata</span>
-                  </div>
-                  <div className="flex items-center space-x-3 text-xs font-bold text-conta-cream/80">
-                    <CheckCircle2 size={16} className="text-conta-gold"/>
-                    <span>Analisi di sostenibilità inclusa</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white p-12 rounded-[4rem] shadow-xl border border-stone-100">
-              <div className="flex items-center space-x-3 mb-10 border-b border-stone-100 pb-6">
-                <Eye className="text-conta-coffee" size={24}/>
-                <h3 className="text-2xl font-black tracking-tighter text-conta-coffee">Sintesi Strategica AI</h3>
-              </div>
-              <div className="prose prose-stone max-w-none text-conta-coffee/80 text-sm leading-loose whitespace-pre-wrap font-medium">
-                {output.narrative}
-              </div>
-            </div>
-          </div>
         )}
       </div>
     );
@@ -1238,13 +1152,7 @@ export default function App() {
       <nav className="border-b border-conta-gold/10 bg-white/80 backdrop-blur-2xl sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <div className="flex items-center space-x-4">
-            <div className="w-10 h-10 bg-gradient-to-br from-conta-coffee to-conta-coffee-light rounded-xl flex items-center justify-center shadow-lg shadow-conta-coffee/20">
-              <Activity className="text-conta-gold" size={20} />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-black text-xl tracking-tighter text-conta-coffee leading-none">CONTA</span>
-              <span className="text-[9px] font-bold text-conta-gold uppercase tracking-[0.2em] mt-0.5">by Contabile</span>
-            </div>
+             <img src="/logo-full.png" className="h-10 w-auto object-contain" alt="Contabile Logo" />
           </div>
           <div className="hidden lg:flex items-center space-x-8">
             <a href="#" className="text-[10px] font-black text-stone-400 uppercase tracking-widest hover:text-conta-gold transition-colors">Solutions</a>

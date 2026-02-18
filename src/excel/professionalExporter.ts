@@ -79,15 +79,23 @@ function applyStyle(cell: ExcelJS.Cell, styleName: keyof typeof STYLES) {
 
 // --- Sheet Generators ---
 
-function createCoverSheet(workbook: ExcelJS.Workbook, business: BusinessConfig) {
+function createCoverSheet(workbook: ExcelJS.Workbook, business: BusinessConfig, logoImageId?: number) {
     const sheet = workbook.addWorksheet('Copertina', { properties: { tabColor: { argb: COLORS.primary } } });
 
-    // Logo Placeholder (Text for now)
-    sheet.mergeCells('C8:G10');
-    const logoCell = sheet.getCell('C8');
-    logoCell.value = "CONTA";
-    logoCell.font = { name: 'Arial', size: 48, bold: true, color: { argb: COLORS.secondary } };
-    logoCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    // Logo
+    if (logoImageId !== undefined) {
+        sheet.addImage(logoImageId, {
+            tl: { col: 2, row: 7 }, // C8
+            ext: { width: 300, height: 100 }
+        });
+    } else {
+        // Fallback text
+        sheet.mergeCells('C8:G10');
+        const logoCell = sheet.getCell('C8');
+        logoCell.value = "CONTA";
+        logoCell.font = { name: 'Arial', size: 48, bold: true, color: { argb: COLORS.secondary } };
+        logoCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    }
 
     sheet.mergeCells('C11:G11');
     const taglineCell = sheet.getCell('C11');
@@ -454,8 +462,24 @@ export async function exportScenariosBrowser(
     workbook.lastModifiedBy = 'CONTA Strategy Studio';
     workbook.created = new Date();
 
+    // Fetch Logo
+    let logoImageId: number | undefined;
+    try {
+        const response = await fetch('/logo-full.png');
+        if (response.ok) {
+            const blob = await response.blob();
+            const buffer = await blob.arrayBuffer();
+            logoImageId = workbook.addImage({
+                buffer: buffer,
+                extension: 'png',
+            });
+        }
+    } catch (error) {
+        console.warn('Could not load logo for Excel export', error);
+    }
+
     // 3. Create Sheets
-    createCoverSheet(workbook, business);
+    createCoverSheet(workbook, business, logoImageId);
     createExecutiveSummary(workbook, business, scenarios, outputs);
 
     // Create detailed sheets for each scenario (or just the primary/active one to avoid bloat?)
