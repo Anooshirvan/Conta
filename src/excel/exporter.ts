@@ -9,12 +9,9 @@ import { generateFinancialModel } from '../finance/engine.js';
 import { adaptToTemplateValues, TemplateMapping } from './toTemplateValues.js';
 import {
   loadTemplate,
-  cloneSheetForScenario,
-  applyValuesByMapping,
   saveWorkbook,
   fillAllInputCells,
   FillReport,
-  TemplateMapping as FillerTemplateMapping,
 } from './filler.js';
 import { analyzeAllTemplates, analyzeWorkbook } from './comprehensiveAnalyzer.js';
 import { generateComprehensiveMapping } from './intelligentMapper.js';
@@ -151,75 +148,6 @@ function createComparativeSheet(
   });
   
   return sheet;
-}
-
-/**
- * Merges sheets from source workbook into target workbook
- */
-function mergeWorkbook(
-  target: ExcelJS.Workbook,
-  source: ExcelJS.Workbook,
-  prefix: string = ''
-): void {
-  for (const sourceSheet of source.worksheets) {
-    let targetSheetName = prefix ? `${prefix} - ${sourceSheet.name}` : sourceSheet.name;
-    
-    // Avoid duplicate names
-    let counter = 1;
-    const originalName = targetSheetName;
-    while (target.getWorksheet(targetSheetName)) {
-      targetSheetName = `${originalName} (${counter})`;
-      counter++;
-    }
-    
-    // Clone sheet
-    const newSheet = target.addWorksheet(targetSheetName);
-    
-    // Copy all rows
-    sourceSheet.eachRow((row, rowNumber) => {
-      const newRow = newSheet.getRow(rowNumber);
-      row.eachCell((cell, colNumber) => {
-        const newCell = newRow.getCell(colNumber);
-        
-        if (cell.value !== null && cell.value !== undefined) {
-          newCell.value = cell.value;
-        }
-        
-        if (cell.formula) {
-          newCell.formula = cell.formula;
-        }
-        
-        if (cell.style) {
-          newCell.style = JSON.parse(JSON.stringify(cell.style));
-        }
-        
-        if (cell.numFmt) {
-          newCell.numFmt = cell.numFmt;
-        }
-      });
-      
-      newRow.height = row.height;
-    });
-    
-    // Copy column widths
-    sourceSheet.columns.forEach((column, index) => {
-      if (column && column.width) {
-        newSheet.getColumn(index + 1).width = column.width;
-      }
-    });
-    
-    // Copy merged cells
-    if (sourceSheet.model && sourceSheet.model.merges) {
-      for (const merge of sourceSheet.model.merges) {
-        newSheet.mergeCells(
-          merge.top,
-          merge.left,
-          merge.bottom,
-          merge.right
-        );
-      }
-    }
-  }
 }
 
 /**
