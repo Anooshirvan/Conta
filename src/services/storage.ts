@@ -1,6 +1,4 @@
 
-import type { SavedSimulation } from './storage.ts';
-
 // Re-defining minimal types needed if index.tsx doesn't export them (since it's a root file)
 // In a real project, these should be in a shared `types.ts`.
 // For now, I will define a structure for the Saved Simulation.
