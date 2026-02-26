@@ -152,7 +152,7 @@ export const AIAdvisorPanel: React.FC<AIAdvisorPanelProps> = ({
                 <div className="bg-amber-50 p-4 rounded-xl border border-amber-100 flex gap-3">
                     <AlertTriangle className="text-amber-500 shrink-0" size={16} />
                     <p className="text-xs text-amber-800 font-medium leading-relaxed">
-                        Ricorda: per i beni strumentali {'<'} 516€, puoi applicare l'ammortamento integrale al 100% nel primo anno.
+                        Ricorda: per i beni strumentali &lt; 516€, puoi applicare l'ammortamento integrale al 100% nel primo anno.
                     </p>
                 </div>
             )}
