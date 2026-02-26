@@ -14,6 +14,7 @@ import {
 import ReportView from './src/components/ReportView';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { StorageService } from './src/services/storage';
+import { getOpportunities } from './src/data/opportunities';
 
 // --- Types & Interfaces ---
 
@@ -106,16 +107,53 @@ const REGIONS = ["Abruzzo", "Basilicata", "Calabria", "Campania", "Emilia-Romagn
 
 // --- UI Components ---
 
-const StepIndicator = ({ current, total, titles }: { current: number; total: number; titles: string[] }) => (
-  <div className="mb-12 px-4">
-    <div className="flex items-center justify-between mb-4">
-      <span className="text-[10px] font-black text-conta-gold uppercase tracking-[0.2em]">Step {current + 1} di {total}</span>
-      <span className="text-[10px] font-black text-conta-coffee-light uppercase tracking-widest">{titles[current]}</span>
+const Sidebar = ({
+  current,
+  total,
+  titles,
+  setStep,
+  scenarios,
+  activeScenarioId,
+  setActiveScenarioId,
+  addNewScenario
+}: {
+  current: number;
+  total: number;
+  titles: string[];
+  setStep: (step: number) => void;
+  scenarios: Record<string, ScenarioData>;
+  activeScenarioId: string;
+  setActiveScenarioId: (id: string) => void;
+  addNewScenario: () => void;
+}) => (
+  <div className="hidden lg:flex flex-col w-64 bg-white border-r border-stone-100 h-[calc(100vh-80px)] sticky top-20 overflow-y-auto">
+    <div className="p-6 border-b border-stone-100">
+        <div className="flex items-center justify-between mb-4">
+            <h3 className="text-xs font-black text-conta-coffee uppercase tracking-widest">Scenari</h3>
+            <button onClick={addNewScenario} className="p-1.5 bg-conta-sand hover:bg-conta-gold/20 text-conta-coffee rounded-lg transition-colors"><Plus size={14}/></button>
+        </div>
+        <select
+            value={activeScenarioId}
+            onChange={(e) => setActiveScenarioId(e.target.value)}
+            className="w-full text-xs p-3 bg-stone-50 border border-stone-200 rounded-xl outline-none focus:border-conta-gold font-bold text-conta-coffee"
+        >
+            {Object.entries(scenarios).map(([id, s]) => (
+                <option key={id} value={id}>{s.name}</option>
+            ))}
+        </select>
     </div>
-    <div className="flex space-x-2">
-      {Array.from({ length: total }).map((_, i) => (
-        <div key={i} className={`h-1 flex-1 rounded-full transition-all duration-700 ${i <= current ? 'bg-conta-gold' : 'bg-conta-gold-light/30'}`} />
-      ))}
+    <div className="p-6 space-y-1">
+        <h3 className="text-[10px] font-black text-stone-400 uppercase tracking-widest mb-4 px-2">Navigazione</h3>
+        {titles.map((title, i) => (
+            <button
+                key={i}
+                onClick={() => setStep(i)}
+                className={`w-full text-left px-4 py-3 rounded-xl text-xs font-bold transition-all flex items-center space-x-3 ${i === current ? 'bg-conta-coffee text-conta-cream shadow-lg' : 'text-stone-500 hover:bg-conta-sand hover:text-conta-coffee'}`}
+            >
+                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] ${i === current ? 'bg-conta-gold text-conta-coffee' : 'bg-stone-200 text-stone-500'}`}>{i+1}</span>
+                <span>{title}</span>
+            </button>
+        ))}
     </div>
   </div>
 );
@@ -1089,13 +1127,64 @@ function App() {
                 <InputGroup label="Sovrapprezzo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).sharePremium || 0} onChange={e => setBusiness({ ...business, sharePremium: Number(e.target.value) } as any)} /></InputGroup>
               </div>
             </div>
-            <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
-              <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Prestiti</h3>
-              <div className="text-sm text-stone-500 mb-4 font-medium">💡 I prestiti verranno gestiti automaticamente nel calcolo del cashflow.</div>
-            </div>
-             <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
-              <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Contributi & Grant</h3>
-              <div className="text-sm text-stone-500 mb-4 font-medium">💡 I contributi pubblici possono essere aggiunti come voci straordinarie.</div>
+
+            {/* Dynamic Opportunities Section */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
+                    <div className="flex items-center justify-between">
+                        <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Prestiti & Finanza</h3>
+                        <span className="px-2 py-1 bg-blue-50 text-blue-600 rounded text-[9px] font-bold uppercase">Debt</span>
+                    </div>
+                    <div className="p-4 bg-blue-50/50 border border-blue-100 rounded-xl">
+                        <div className="flex items-start space-x-3">
+                            <Lightbulb className="text-blue-400 mt-0.5" size={16} />
+                            <p className="text-xs text-blue-800 font-medium leading-relaxed">
+                                I prestiti inseriti verranno gestiti automaticamente nel calcolo del cashflow (interessi e quota capitale).
+                            </p>
+                        </div>
+                    </div>
+                    <div className="space-y-3">
+                        <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Opportunità Suggerite:</p>
+                        {getOpportunities(business.region, (business as any).industry || 'All').filter(o => o.type === 'loan').map(op => (
+                            <div key={op.id} className="p-4 border border-stone-100 rounded-xl hover:border-conta-gold transition-colors group">
+                                <div className="flex justify-between items-start mb-1">
+                                    <h4 className="font-bold text-sm text-conta-coffee group-hover:text-conta-gold transition-colors">{op.name}</h4>
+                                    {op.amountLimit && <span className="text-[9px] font-bold bg-stone-100 px-2 py-0.5 rounded text-stone-500">{op.amountLimit}</span>}
+                                </div>
+                                <p className="text-xs text-stone-500 mb-2 line-clamp-2">{op.description}</p>
+                                {op.url && <a href={op.url} target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold text-blue-500 hover:underline flex items-center space-x-1"><span>Dettagli</span> <ArrowRight size={10}/></a>}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
+                    <div className="flex items-center justify-between">
+                        <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Contributi & Grant</h3>
+                        <span className="px-2 py-1 bg-green-50 text-green-600 rounded text-[9px] font-bold uppercase">Non-Dilutive</span>
+                    </div>
+                    <div className="p-4 bg-green-50/50 border border-green-100 rounded-xl">
+                        <div className="flex items-start space-x-3">
+                            <Lightbulb className="text-green-500 mt-0.5" size={16} />
+                            <p className="text-xs text-green-800 font-medium leading-relaxed">
+                                I contributi a fondo perduto possono essere aggiunti come voci straordinarie o ricavi non operativi.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="space-y-3">
+                        <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Bandi Attivi:</p>
+                        {getOpportunities(business.region, (business as any).industry || 'All').filter(o => o.type === 'grant').map(op => (
+                            <div key={op.id} className="p-4 border border-stone-100 rounded-xl hover:border-conta-gold transition-colors group">
+                                <div className="flex justify-between items-start mb-1">
+                                    <h4 className="font-bold text-sm text-conta-coffee group-hover:text-conta-gold transition-colors">{op.name}</h4>
+                                    {op.amountLimit && <span className="text-[9px] font-bold bg-stone-100 px-2 py-0.5 rounded text-stone-500">{op.amountLimit}</span>}
+                                </div>
+                                <p className="text-xs text-stone-500 mb-2 line-clamp-2">{op.description}</p>
+                                {op.url && <a href={op.url} target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold text-blue-500 hover:underline flex items-center space-x-1"><span>Dettagli</span> <ArrowRight size={10}/></a>}
+                            </div>
+                        ))}
+                    </div>
+                </div>
             </div>
           </div>
         )}
@@ -1229,78 +1318,94 @@ function App() {
         </div>
       </nav>
 
-      <main className="max-w-7xl mx-auto px-6 py-16">
+      <div className="flex bg-stone-50">
         {!user && !authLoading ? (
-            <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-8 animate-fade-in">
-                <div className="w-24 h-24 bg-conta-gold/10 rounded-3xl flex items-center justify-center mb-4 shadow-lg shadow-conta-gold/20">
-                    <img src="/logo-bull-alone.png" className="w-12 h-12 object-contain brightness-0 invert" alt="Logo" />
+            <main className="max-w-7xl mx-auto px-6 py-16 w-full bg-conta-cream min-h-screen">
+                <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-8 animate-fade-in">
+                    <div className="w-24 h-24 bg-conta-gold/10 rounded-3xl flex items-center justify-center mb-4 shadow-lg shadow-conta-gold/20">
+                        <img src="/logo-bull-alone.png" className="w-12 h-12 object-contain brightness-0 invert" alt="Logo" />
+                    </div>
+                    <h1 className="text-5xl font-black text-conta-coffee tracking-tighter max-w-2xl">
+                        Benvenuto in <span className="text-conta-gold">Contabile Advisor</span>
+                    </h1>
+                    <p className="text-xl text-stone-500 font-medium max-w-lg leading-relaxed">
+                        La piattaforma intelligente per la pianificazione finanziaria e strategica della tua startup.
+                    </p>
+                    <div className="flex flex-col sm:flex-row items-center gap-4 mt-8">
+                        <button onClick={login} className="px-10 py-4 bg-conta-coffee text-conta-cream rounded-full font-black uppercase text-xs tracking-[0.2em] flex items-center space-x-3 shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
+                            <UserIcon size={18} /> <span>Accedi per Iniziare</span>
+                        </button>
+                        <a href="#" className="px-10 py-4 bg-white border-2 border-stone-100 text-conta-coffee rounded-full font-black uppercase text-xs tracking-[0.2em] hover:border-conta-gold hover:text-conta-gold transition-all duration-300">
+                            Scopri di più
+                        </a>
+                    </div>
                 </div>
-                <h1 className="text-5xl font-black text-conta-coffee tracking-tighter max-w-2xl">
-                    Benvenuto in <span className="text-conta-gold">Contabile Advisor</span>
-                </h1>
-                <p className="text-xl text-stone-500 font-medium max-w-lg leading-relaxed">
-                    La piattaforma intelligente per la pianificazione finanziaria e strategica della tua startup.
-                </p>
-                <div className="flex flex-col sm:flex-row items-center gap-4 mt-8">
-                    <button onClick={login} className="px-10 py-4 bg-conta-coffee text-conta-cream rounded-full font-black uppercase text-xs tracking-[0.2em] flex items-center space-x-3 shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
-                        <UserIcon size={18} /> <span>Accedi per Iniziare</span>
-                    </button>
-                    <a href="#" className="px-10 py-4 bg-white border-2 border-stone-100 text-conta-coffee rounded-full font-black uppercase text-xs tracking-[0.2em] hover:border-conta-gold hover:text-conta-gold transition-all duration-300">
-                        Scopri di più
-                    </a>
-                </div>
-            </div>
+            </main>
         ) : showDashboard && user ? (
-            <div className="max-w-4xl mx-auto animate-fade-in">
-                <div className="flex justify-between items-center mb-8">
-                    <h1 className="text-3xl font-black text-conta-coffee uppercase tracking-tighter">I tuoi Progetti</h1>
-                    <button onClick={() => { setShowDashboard(false); setStep(0); }} className="px-6 py-3 bg-conta-gold text-conta-coffee rounded-xl font-bold uppercase text-xs tracking-widest flex items-center space-x-2 shadow-lg hover:bg-conta-gold-light transition-all">
-                        <Plus size={16}/> <span>Nuovo Progetto</span>
-                    </button>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {savedSimulations.length === 0 ? (
-                        <div className="col-span-2 p-12 text-center border-2 border-dashed border-stone-200 rounded-[2rem]">
-                            <p className="text-stone-400 font-bold mb-4">Nessuna simulazione salvata.</p>
-                        </div>
-                    ) : (
-                        savedSimulations.map(sim => (
-                            <div key={sim.id} className="bg-white p-6 rounded-[2rem] border border-stone-100 shadow-conta hover:shadow-xl transition-all cursor-pointer group relative" onClick={() => loadSimulation(sim)}>
-                                <div className="flex justify-between items-start mb-4">
-                                    <div className="p-3 bg-conta-sand rounded-xl"><Building2 size={20} className="text-conta-coffee"/></div>
-                                    <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">{new Date(sim.updatedAt).toLocaleDateString()}</p>
-                                </div>
-                                <h3 className="text-xl font-black text-conta-coffee mb-2 group-hover:text-conta-gold transition-colors">{sim.name}</h3>
-                                <p className="text-sm text-stone-500 line-clamp-2 mb-4">{sim.business.industry} • {sim.business.region}</p>
-                                <div className="flex items-center justify-between pt-4 border-t border-stone-50">
-                                    <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">{Object.keys(sim.scenarios).length} Scenari</span>
-                                    <button
-                                        onClick={(e) => { e.stopPropagation(); if(confirm('Eliminare?')) { StorageService.delete(user.id, sim.id); setSavedSimulations(prev => prev.filter(s => s.id !== sim.id)); } }}
-                                        className="p-2 hover:bg-red-50 text-stone-300 hover:text-red-400 rounded-lg transition-colors"
-                                    >
-                                        <Trash2 size={14}/>
-                                    </button>
-                                </div>
+            <main className="max-w-7xl mx-auto px-6 py-16 w-full bg-conta-cream min-h-screen">
+                <div className="max-w-4xl mx-auto animate-fade-in">
+                    <div className="flex justify-between items-center mb-8">
+                        <h1 className="text-3xl font-black text-conta-coffee uppercase tracking-tighter">I tuoi Progetti</h1>
+                        <button onClick={() => { setShowDashboard(false); setStep(0); }} className="px-6 py-3 bg-conta-gold text-conta-coffee rounded-xl font-bold uppercase text-xs tracking-widest flex items-center space-x-2 shadow-lg hover:bg-conta-gold-light transition-all">
+                            <Plus size={16}/> <span>Nuovo Progetto</span>
+                        </button>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {savedSimulations.length === 0 ? (
+                            <div className="col-span-2 p-12 text-center border-2 border-dashed border-stone-200 rounded-[2rem]">
+                                <p className="text-stone-400 font-bold mb-4">Nessuna simulazione salvata.</p>
                             </div>
-                        ))
-                    )}
+                        ) : (
+                            savedSimulations.map(sim => (
+                                <div key={sim.id} className="bg-white p-6 rounded-[2rem] border border-stone-100 shadow-conta hover:shadow-xl transition-all cursor-pointer group relative" onClick={() => loadSimulation(sim)}>
+                                    <div className="flex justify-between items-start mb-4">
+                                        <div className="p-3 bg-conta-sand rounded-xl"><Building2 size={20} className="text-conta-coffee"/></div>
+                                        <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">{new Date(sim.updatedAt).toLocaleDateString()}</p>
+                                    </div>
+                                    <h3 className="text-xl font-black text-conta-coffee mb-2 group-hover:text-conta-gold transition-colors">{sim.name}</h3>
+                                    <p className="text-sm text-stone-500 line-clamp-2 mb-4">{sim.business.industry} • {sim.business.region}</p>
+                                    <div className="flex items-center justify-between pt-4 border-t border-stone-50">
+                                        <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">{Object.keys(sim.scenarios).length} Scenari</span>
+                                        <button
+                                            onClick={(e) => { e.stopPropagation(); if(confirm('Eliminare?')) { StorageService.delete(user.id, sim.id); setSavedSimulations(prev => prev.filter(s => s.id !== sim.id)); } }}
+                                            className="p-2 hover:bg-red-50 text-stone-300 hover:text-red-400 rounded-lg transition-colors"
+                                        >
+                                            <Trash2 size={14}/>
+                                        </button>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
                 </div>
-            </div>
+            </main>
         ) : (
         <>
+        {user && step < 12 && (
+            <Sidebar
+                current={step}
+                total={steps.length}
+                titles={steps}
+                setStep={setStep}
+                scenarios={scenarios}
+                activeScenarioId={activeScenarioId}
+                setActiveScenarioId={setActiveScenarioId}
+                addNewScenario={addNewScenario}
+            />
+        )}
+        <main className="flex-1 px-6 py-12 max-w-5xl mx-auto w-full">
         {step < 12 && (
-          <div className="max-w-3xl mx-auto mb-16 text-center">
-            <h1 className="text-5xl md:text-6xl font-black text-conta-coffee mb-6 tracking-tighter leading-[0.95]">
-              Precisione Finanziaria. <br/><span className="text-conta-gold italic font-serif">Visione Strategica.</span>
+          <div className="max-w-3xl mb-12">
+            <h1 className="text-4xl font-black text-conta-coffee mb-4 tracking-tighter leading-tight">
+              {steps[step]}
             </h1>
-            <p className="text-lg text-stone-500 font-medium max-w-xl mx-auto leading-relaxed">
-              La suite completa per la pianificazione economica e finanziaria della tua impresa.
+            <p className="text-sm text-stone-500 font-medium leading-relaxed">
+              Configura i parametri del business plan. Le modifiche vengono salvate automaticamente nella bozza.
             </p>
-            <div className="mt-12"><StepIndicator current={step} total={steps.length} titles={steps} /></div>
           </div>
         )}
 
-        <div className={`mx-auto transition-all duration-700 ${step === 12 ? 'w-full' : 'max-w-6xl'}`}>
+        <div className={`transition-all duration-700 ${step === 12 ? 'w-full' : 'max-w-4xl'}`}>
           {error && (
             <div className="mb-12 p-6 bg-red-50 border-l-4 border-red-500 rounded-2xl text-red-700 flex items-center space-x-6 shadow-xl animate-shake">
               <AlertTriangle size={32} />
@@ -1366,9 +1471,10 @@ function App() {
             </div>
           )}
         </div>
+        </main>
         </>
         )}
-      </main>
+      </div>
 
       <footer className="text-center py-16 text-stone-300 font-bold text-[10px] uppercase tracking-[0.3em] border-t border-stone-100 mt-20">
         &copy; {new Date().getFullYear()} Contabile S.r.l. — Milan, Italy
