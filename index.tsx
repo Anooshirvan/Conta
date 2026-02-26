@@ -14,6 +14,9 @@ import {
 import ReportView from './src/components/ReportView';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { StorageService } from './src/services/storage';
+import { AIMagicButton } from './src/components/AIMagicButton';
+import { AIService } from './src/services/ai';
+import { AIAdvisorPanel } from './src/components/AIAdvisorPanel';
 
 // --- Types & Interfaces ---
 
