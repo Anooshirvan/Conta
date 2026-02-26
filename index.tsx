@@ -1335,7 +1335,7 @@ function App() {
                     Benvenuto in <span className="text-conta-gold">Contabile Advisor</span>
                 </h1>
                 <p className="text-xl text-stone-500 font-medium max-w-lg leading-relaxed">
-                    La piattaforma intelligente per la pianificazione finanziaria e strategica della tua startup.
+                    La piattaforma intelligente per la pianificazione finanziaria e strategica del tuo business.
                 </p>
                 <div className="flex flex-col sm:flex-row items-center gap-4 mt-8">
                     <button onClick={login} className="px-10 py-4 bg-conta-coffee text-conta-cream rounded-full font-black uppercase text-xs tracking-[0.2em] flex items-center space-x-3 shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">

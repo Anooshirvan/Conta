@@ -38,12 +38,14 @@ export const AIService = {
         - Region: ${businessData.region}
         - Cash: €${businessData.initialCash}
 
-        Current Scenario Stats:
-        - Revenue Sources: ${currentScenario.revenueStreams.length}
-        - Costs: ${currentScenario.costs.length + currentScenario.purchases.length}
-        - Personnel: ${currentScenario.personnel.length}
+        Detailed Context (Decisions so far):
+        - Revenue Streams: ${JSON.stringify(currentScenario.revenueStreams.map((r: any) => ({ name: r.name, price: r.basePrice, type: r.type })))}
+        - Costs: ${JSON.stringify(currentScenario.costs.map((c: any) => ({ name: c.name, amount: c.amount, type: c.type })))}
+        - Personnel: ${JSON.stringify(currentScenario.personnel.map((p: any) => ({ role: p.role, count: p.count, salary: p.salary })))}
+        - CAPEX: ${JSON.stringify(currentScenario.capex.map((c: any) => ({ name: c.name, amount: c.amount })))}
+        - Financials: Loans=${businessData.loans?.length || 0}, Grants=${businessData.grants?.length || 0}
 
-        Provide concise, actionable advice (max 3 sentences) for this specific step.
+        Provide concise, actionable advice (max 3 sentences) for this specific step ("${stepName}"), taking into account the user's specific choices above.
         Highlight common pitfalls or best practices for an Italian ${businessData.businessModel} company in ${businessData.industry}.
         Keep it professional but encouraging. Do not use markdown.
       `;
@@ -53,7 +55,7 @@ export const AIService = {
       return response.text();
     } catch (error) {
       console.error("AI Advice Error:", error);
-      return "Unable to generate advice at this moment.";
+      return `Impossibile generare consigli al momento. Errore: ${error instanceof Error ? error.message : String(error)}`;
     }
   },
 
