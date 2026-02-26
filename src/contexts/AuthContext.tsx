@@ -15,6 +15,7 @@ interface AuthContextType {
   loading: boolean;
   login: () => Promise<void>;
   logout: () => Promise<void>;
+  consumeCredit: (amount: number) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -25,7 +26,7 @@ const MOCK_USER: User = {
   name: 'Contabile User',
   email: 'user@example.com',
   photoURL: 'https://ui-avatars.com/api/?name=Contabile+User&background=C5A065&color=fff',
-  credits: 10
+  credits: 9999 // Unlimited access as requested
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -58,8 +59,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(false);
   };
 
+  const consumeCredit = (amount: number): boolean => {
+    if (!user) return false;
+    if (user.credits < amount) return false;
+
+    const updatedUser = { ...user, credits: user.credits - amount };
+    setUser(updatedUser);
+    localStorage.setItem('contabile_auth_user', JSON.stringify(updatedUser));
+    return true;
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, consumeCredit }}>
       {children}
     </AuthContext.Provider>
   );
