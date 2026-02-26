@@ -1,7 +1,8 @@
 
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
+// Use environment variable or fallback to the provided key for immediate access
+const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || "AIzaSyATADJb6ww22JNwF_RmXYcZaYnaLDFJEgg";
 
 // Initialize the API client
 let genAI: any = null;
