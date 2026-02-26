@@ -9,9 +9,11 @@ import {
   ChevronRight, ChevronLeft, Download, FileSpreadsheet, Building2, TrendingUp, Users, Wallet, 
   Settings2, PieChart, Info, AlertTriangle, CheckCircle2, Loader2, Plus, Trash2, 
   Briefcase, Landmark, Percent, Calendar, ClipboardCheck, ArrowRightLeft, Layers, Eye, Copy, Edit3, X,
-  RefreshCw, DollarSign, Receipt, FileText, Activity, Lightbulb
+  RefreshCw, DollarSign, Receipt, FileText, Activity, Lightbulb, User as UserIcon, LogOut, Save
 } from 'lucide-react';
 import ReportView from './src/components/ReportView';
+import { AuthProvider, useAuth } from './src/contexts/AuthContext';
+import { StorageService } from './src/services/storage';
 
 // --- Types & Interfaces ---
 
@@ -254,12 +256,55 @@ const StepAdvisor = ({ step, business, scenario }: { step: number, business: any
 
 // --- Main App ---
 
-export default function App() {
+// Wrapper for AuthProvider
+export default function Root() {
+  return (
+    <AuthProvider>
+      <App />
+    </AuthProvider>
+  );
+}
+
+function App() {
+  const { user, login, logout, loading: authLoading } = useAuth();
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [output, setOutput] = useState<ModelOutput | null>(null);
   const [activeScenarioId, setActiveScenarioId] = useState("s1");
+  const [showDashboard, setShowDashboard] = useState(false);
+  const [savedSimulations, setSavedSimulations] = useState<any[]>([]);
+
+  // Load simulations when entering dashboard
+  useEffect(() => {
+    if (user && showDashboard) {
+        setSavedSimulations(StorageService.getAll(user.id));
+    }
+  }, [user, showDashboard]);
+
+  // Load a simulation
+  const loadSimulation = (sim: any) => {
+      setBusiness(sim.business);
+      setScenarios(sim.scenarios);
+      setStep(0);
+      setShowDashboard(false);
+      setOutput(null); // Reset output until regenerated
+  };
+
+  const saveSimulation = () => {
+      if (!user) {
+          alert("Devi effettuare il login per salvare.");
+          login();
+          return;
+      }
+      const name = prompt("Nome della simulazione:", business.name) || business.name;
+      StorageService.saveSimulation(user.id, {
+          name,
+          business,
+          scenarios
+      });
+      alert("Simulazione salvata con successo!");
+  };
 
   // Global Config - Extended for 12-step wizard
   const [business, setBusiness] = useState({
@@ -884,11 +929,11 @@ export default function App() {
                     <div key={rs.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
                         <button onClick={() => updateCurrentScenario({revenueStreams: currentScenario.revenueStreams.filter(r => r.id !== rs.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <InputGroup label="Nome Stream"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.name} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx].name = e.target.value; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
-                            <InputGroup label="Prezzo/ARPU (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.basePrice} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx].basePrice = Number(e.target.value); updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
-                            <InputGroup label="Crescita (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.growthRate} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx].growthRate = Number(e.target.value); updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
+                            <InputGroup label="Nome Stream"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.name} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
+                            <InputGroup label="Prezzo/ARPU (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.basePrice} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], basePrice: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
+                            <InputGroup label="Crescita (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.growthRate} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], growthRate: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
                         </div>
-                        <PaymentTermsInput terms={rs.paymentTerms} onChange={t => {const n = [...currentScenario.revenueStreams]; n[idx].paymentTerms = t; updateCurrentScenario({revenueStreams: n})}} />
+                        <PaymentTermsInput terms={rs.paymentTerms} onChange={t => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], paymentTerms: t }; updateCurrentScenario({revenueStreams: n})}} />
                     </div>
                 ))}
 
@@ -896,19 +941,19 @@ export default function App() {
                     <div key={p.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
                          <button onClick={() => updateCurrentScenario({purchases: currentScenario.purchases.filter(item => item.id !== p.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                            <InputGroup label="Voce di Spesa"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.name} onChange={e => {const n = [...currentScenario.purchases]; n[idx].name = e.target.value; updateCurrentScenario({purchases: n})}} /></InputGroup>
-                            <InputGroup label="Importo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.amount} onChange={e => {const n = [...currentScenario.purchases]; n[idx].amount = Number(e.target.value); updateCurrentScenario({purchases: n})}} /></InputGroup>
+                            <InputGroup label="Voce di Spesa"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.name} onChange={e => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({purchases: n})}} /></InputGroup>
+                            <InputGroup label="Importo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.amount} onChange={e => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], amount: Number(e.target.value) }; updateCurrentScenario({purchases: n})}} /></InputGroup>
                             <InputGroup label="Frequenza">
-                                <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.frequency} onChange={e => {const n = [...currentScenario.purchases]; n[idx].frequency = e.target.value as any; updateCurrentScenario({purchases: n})}}>
+                                <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.frequency} onChange={e => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], frequency: e.target.value as any }; updateCurrentScenario({purchases: n})}}>
                                 <option value="monthly">Mensile</option>
                                 <option value="one-time">Singola Occorrenza</option>
                                 </select>
                             </InputGroup>
                             {p.frequency === 'one-time' && (
-                                <InputGroup label="Mese (1-12)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.occurrenceMonth || 1} onChange={e => {const n = [...currentScenario.purchases]; n[idx].occurrenceMonth = Number(e.target.value); updateCurrentScenario({purchases: n})}} /></InputGroup>
+                                <InputGroup label="Mese (1-12)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.occurrenceMonth || 1} onChange={e => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], occurrenceMonth: Number(e.target.value) }; updateCurrentScenario({purchases: n})}} /></InputGroup>
                             )}
                         </div>
-                        <PaymentTermsInput terms={p.paymentTerms} onChange={t => {const n = [...currentScenario.purchases]; n[idx].paymentTerms = t; updateCurrentScenario({purchases: n})}} />
+                        <PaymentTermsInput terms={p.paymentTerms} onChange={t => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], paymentTerms: t }; updateCurrentScenario({purchases: n})}} />
                     </div>
                 ))}
 
@@ -916,16 +961,16 @@ export default function App() {
                     <div key={c.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
                          <button onClick={() => updateCurrentScenario({costs: currentScenario.costs.filter(item => item.id !== c.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                            <InputGroup label="Descrizione"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.name} onChange={e => {const n = [...currentScenario.costs]; n[idx].name = e.target.value; updateCurrentScenario({costs: n})}} /></InputGroup>
-                            <InputGroup label="Importo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.amount} onChange={e => {const n = [...currentScenario.costs]; n[idx].amount = Number(e.target.value); updateCurrentScenario({costs: n})}} /></InputGroup>
+                            <InputGroup label="Descrizione"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.name} onChange={e => {const n = [...currentScenario.costs]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({costs: n})}} /></InputGroup>
+                            <InputGroup label="Importo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.amount} onChange={e => {const n = [...currentScenario.costs]; n[idx] = { ...n[idx], amount: Number(e.target.value) }; updateCurrentScenario({costs: n})}} /></InputGroup>
                             <InputGroup label="Frequenza">
-                                <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.frequency} onChange={e => {const n = [...currentScenario.costs]; n[idx].frequency = e.target.value as any; updateCurrentScenario({costs: n})}}>
+                                <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.frequency} onChange={e => {const n = [...currentScenario.costs]; n[idx] = { ...n[idx], frequency: e.target.value as any }; updateCurrentScenario({costs: n})}}>
                                 <option value="monthly">Mensile</option>
                                 <option value="one-time">Una Tantum</option>
                                 </select>
                             </InputGroup>
                             {c.frequency === 'one-time' && (
-                                <InputGroup label="Mese"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.occurrenceMonth || 1} onChange={e => {const n = [...currentScenario.costs]; n[idx].occurrenceMonth = Number(e.target.value); updateCurrentScenario({costs: n})}} /></InputGroup>
+                                <InputGroup label="Mese"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.occurrenceMonth || 1} onChange={e => {const n = [...currentScenario.costs]; n[idx] = { ...n[idx], occurrenceMonth: Number(e.target.value) }; updateCurrentScenario({costs: n})}} /></InputGroup>
                             )}
                         </div>
                     </div>
@@ -935,10 +980,10 @@ export default function App() {
                     <div key={p.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
                          <button onClick={() => updateCurrentScenario({personnel: currentScenario.personnel.filter(item => item.id !== p.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                            <InputGroup label="Ruolo"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.role} onChange={e => {const n = [...currentScenario.personnel]; n[idx].role = e.target.value; updateCurrentScenario({personnel: n})}} /></InputGroup>
-                            <InputGroup label="RAL (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.salary} onChange={e => {const n = [...currentScenario.personnel]; n[idx].salary = Number(e.target.value); updateCurrentScenario({personnel: n})}} /></InputGroup>
-                            <InputGroup label="Mese d'Inizio"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.startMonth} onChange={e => {const n = [...currentScenario.personnel]; n[idx].startMonth = Number(e.target.value); updateCurrentScenario({personnel: n})}} /></InputGroup>
-                            <InputGroup label="Conteggio"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.count} onChange={e => {const n = [...currentScenario.personnel]; n[idx].count = Number(e.target.value); updateCurrentScenario({personnel: n})}} /></InputGroup>
+                            <InputGroup label="Ruolo"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.role} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], role: e.target.value }; updateCurrentScenario({personnel: n})}} /></InputGroup>
+                            <InputGroup label="RAL (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.salary} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], salary: Number(e.target.value) }; updateCurrentScenario({personnel: n})}} /></InputGroup>
+                            <InputGroup label="Mese d'Inizio"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.startMonth} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], startMonth: Number(e.target.value) }; updateCurrentScenario({personnel: n})}} /></InputGroup>
+                            <InputGroup label="Conteggio"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.count} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], count: Number(e.target.value) }; updateCurrentScenario({personnel: n})}} /></InputGroup>
                         </div>
                     </div>
                 ))}
@@ -947,9 +992,9 @@ export default function App() {
                     <div key={c.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
                          <button onClick={() => updateCurrentScenario({capex: currentScenario.capex.filter(item => item.id !== c.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
                          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <InputGroup label="Nome Asset"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.name} onChange={e => {const n = [...currentScenario.capex]; n[idx].name = e.target.value; updateCurrentScenario({capex: n})}} /></InputGroup>
+                            <InputGroup label="Nome Asset"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.name} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({capex: n})}} /></InputGroup>
                             <InputGroup label="Categoria">
-                                <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(c as any).category || ''} onChange={e => {const n = [...currentScenario.capex]; (n[idx] as any).category = e.target.value; updateCurrentScenario({capex: n})}}>
+                                <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(c as any).category || ''} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx] }; (n[idx] as any).category = e.target.value; updateCurrentScenario({capex: n})}}>
                                 <option value="">Seleziona...</option>
                                 <option value="Hardware">Hardware IT</option>
                                 <option value="Software">Software</option>
@@ -960,19 +1005,19 @@ export default function App() {
                                 <option value="Arredamenti">Arredamenti</option>
                                 </select>
                             </InputGroup>
-                            <InputGroup label="Importo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.amount} onChange={e => {const n = [...currentScenario.capex]; n[idx].amount = Number(e.target.value); updateCurrentScenario({capex: n})}} /></InputGroup>
-                            <InputGroup label="Mese Acquisto"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.purchaseMonth} onChange={e => {const n = [...currentScenario.capex]; n[idx].purchaseMonth = Number(e.target.value); updateCurrentScenario({capex: n})}} /></InputGroup>
+                            <InputGroup label="Importo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.amount} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], amount: Number(e.target.value) }; updateCurrentScenario({capex: n})}} /></InputGroup>
+                            <InputGroup label="Mese Acquisto"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.purchaseMonth} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], purchaseMonth: Number(e.target.value) }; updateCurrentScenario({capex: n})}} /></InputGroup>
                             <InputGroup label="Vita Utile (anni)">
                                 <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none"
                                 value={c.usefulLife}
-                                onChange={e => {const n = [...currentScenario.capex]; n[idx].usefulLife = Number(e.target.value); updateCurrentScenario({capex: n})}}
+                                onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], usefulLife: Number(e.target.value) }; updateCurrentScenario({capex: n})}}
                                 />
                             </InputGroup>
                             <InputGroup label="Tasso Ammortamento (%)">
                                 <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none"
                                 value={c.depreciationRate || ''}
                                 placeholder="Auto da coefficiente"
-                                onChange={e => {const n = [...currentScenario.capex]; n[idx].depreciationRate = Number(e.target.value) || undefined; updateCurrentScenario({capex: n})}}
+                                onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], depreciationRate: Number(e.target.value) || undefined }; updateCurrentScenario({capex: n})}}
                                 />
                             </InputGroup>
                         </div>
@@ -1151,19 +1196,73 @@ export default function App() {
     <div className="min-h-screen bg-conta-cream text-conta-coffee selection:bg-conta-gold/30 font-sans">
       <nav className="border-b border-conta-gold/10 bg-white/80 backdrop-blur-2xl sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-4 cursor-pointer" onClick={() => { setShowDashboard(false); setStep(0); }}>
              <img src="/logo-full.png" className="h-10 w-auto object-contain" alt="Contabile Logo" />
           </div>
-          <div className="hidden lg:flex items-center space-x-8">
-            <a href="#" className="text-[10px] font-black text-stone-400 uppercase tracking-widest hover:text-conta-gold transition-colors">Solutions</a>
-            <a href="#" className="text-[10px] font-black text-stone-400 uppercase tracking-widest hover:text-conta-gold transition-colors">Resources</a>
-            <div className="h-4 w-px bg-stone-200"></div>
-            <div className="px-4 py-1.5 bg-conta-sand rounded-full text-[9px] font-black text-conta-coffee uppercase tracking-widest border border-conta-gold/20">Enterprise Edition</div>
+          <div className="flex items-center space-x-6">
+            {!authLoading && user ? (
+                <>
+                    <button onClick={() => setShowDashboard(true)} className="text-[10px] font-black text-stone-400 uppercase tracking-widest hover:text-conta-gold transition-colors">
+                        Dashboard
+                    </button>
+                    <div className="h-4 w-px bg-stone-200"></div>
+                    <div className="flex items-center space-x-3">
+                        <div className="text-right hidden md:block">
+                            <p className="text-[10px] font-black text-conta-coffee uppercase tracking-wider">{user.name}</p>
+                            <p className="text-[9px] font-bold text-conta-gold uppercase tracking-wider">{user.credits} Crediti</p>
+                        </div>
+                        <img src={user.photoURL} className="w-8 h-8 rounded-full border border-stone-200" alt="Avatar" />
+                        <button onClick={logout} className="p-2 hover:bg-red-50 text-stone-300 hover:text-red-400 rounded-full transition-colors"><LogOut size={14}/></button>
+                    </div>
+                </>
+            ) : (
+                <button onClick={login} className="px-5 py-2 bg-conta-coffee text-conta-cream rounded-full text-[10px] font-black uppercase tracking-widest flex items-center space-x-2 hover:bg-conta-coffee-light transition-all shadow-lg">
+                    <UserIcon size={14} /> <span>Accedi con Google</span>
+                </button>
+            )}
           </div>
         </div>
       </nav>
 
       <main className="max-w-7xl mx-auto px-6 py-16">
+        {showDashboard && user ? (
+            <div className="max-w-4xl mx-auto animate-fade-in">
+                <div className="flex justify-between items-center mb-8">
+                    <h1 className="text-3xl font-black text-conta-coffee uppercase tracking-tighter">I tuoi Progetti</h1>
+                    <button onClick={() => { setShowDashboard(false); setStep(0); }} className="px-6 py-3 bg-conta-gold text-conta-coffee rounded-xl font-bold uppercase text-xs tracking-widest flex items-center space-x-2 shadow-lg hover:bg-conta-gold-light transition-all">
+                        <Plus size={16}/> <span>Nuovo Progetto</span>
+                    </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {savedSimulations.length === 0 ? (
+                        <div className="col-span-2 p-12 text-center border-2 border-dashed border-stone-200 rounded-[2rem]">
+                            <p className="text-stone-400 font-bold mb-4">Nessuna simulazione salvata.</p>
+                        </div>
+                    ) : (
+                        savedSimulations.map(sim => (
+                            <div key={sim.id} className="bg-white p-6 rounded-[2rem] border border-stone-100 shadow-conta hover:shadow-xl transition-all cursor-pointer group relative" onClick={() => loadSimulation(sim)}>
+                                <div className="flex justify-between items-start mb-4">
+                                    <div className="p-3 bg-conta-sand rounded-xl"><Building2 size={20} className="text-conta-coffee"/></div>
+                                    <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">{new Date(sim.updatedAt).toLocaleDateString()}</p>
+                                </div>
+                                <h3 className="text-xl font-black text-conta-coffee mb-2 group-hover:text-conta-gold transition-colors">{sim.name}</h3>
+                                <p className="text-sm text-stone-500 line-clamp-2 mb-4">{sim.business.industry} • {sim.business.region}</p>
+                                <div className="flex items-center justify-between pt-4 border-t border-stone-50">
+                                    <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">{Object.keys(sim.scenarios).length} Scenari</span>
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); if(confirm('Eliminare?')) { StorageService.delete(user.id, sim.id); setSavedSimulations(prev => prev.filter(s => s.id !== sim.id)); } }}
+                                        className="p-2 hover:bg-red-50 text-stone-300 hover:text-red-400 rounded-lg transition-colors"
+                                    >
+                                        <Trash2 size={14}/>
+                                    </button>
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
+            </div>
+        ) : (
+        <>
         {step < 12 && (
           <div className="max-w-3xl mx-auto mb-16 text-center">
             <h1 className="text-5xl md:text-6xl font-black text-conta-coffee mb-6 tracking-tighter leading-[0.95]">
@@ -1193,14 +1292,25 @@ export default function App() {
 
           {step < 12 && (
             <div className="flex justify-between items-center mt-20 mb-32 px-6">
-              <button 
-                onClick={() => setStep(Math.max(0, step - 1))}
-                disabled={step === 0 || loading}
-                className="group flex items-center space-x-3 px-8 py-4 rounded-full border border-stone-200 text-stone-400 font-black uppercase text-[10px] tracking-widest hover:border-conta-coffee hover:text-conta-coffee transition-all disabled:opacity-20"
-              >
-                <ChevronLeft size={14} className="group-hover:-translate-x-1 transition-transform"/>
-                <span>Indietro</span>
-              </button>
+              <div className="flex items-center space-x-4">
+                  <button
+                    onClick={() => setStep(Math.max(0, step - 1))}
+                    disabled={step === 0 || loading}
+                    className="group flex items-center space-x-3 px-8 py-4 rounded-full border border-stone-200 text-stone-400 font-black uppercase text-[10px] tracking-widest hover:border-conta-coffee hover:text-conta-coffee transition-all disabled:opacity-20"
+                  >
+                    <ChevronLeft size={14} className="group-hover:-translate-x-1 transition-transform"/>
+                    <span>Indietro</span>
+                  </button>
+                  {user && (
+                      <button
+                        onClick={saveSimulation}
+                        className="group flex items-center space-x-2 px-6 py-4 rounded-full border border-stone-100 text-stone-400 font-black uppercase text-[10px] tracking-widest hover:bg-stone-50 hover:text-conta-coffee transition-all"
+                      >
+                        <Save size={14} />
+                        <span>Salva Bozza</span>
+                      </button>
+                  )}
+              </div>
               
               {step < steps.length - 1 ? (
                 <button 
@@ -1231,6 +1341,8 @@ export default function App() {
             </div>
           )}
         </div>
+        </>
+        )}
       </main>
 
       <footer className="text-center py-16 text-stone-300 font-bold text-[10px] uppercase tracking-[0.3em] border-t border-stone-100 mt-20">
@@ -1241,4 +1353,4 @@ export default function App() {
 }
 
 const root = createRoot(document.getElementById('root')!);
-root.render(<App />);
+root.render(<Root />);
