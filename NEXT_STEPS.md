@@ -44,12 +44,30 @@ The current `src/services/storage.ts` uses `localStorage`. Replace this with Fir
     -   `saveSimulation`: `await setDoc(doc(db, 'users', userId, 'simulations', sim.id), simulation);`
     -   `getAll`: `const snapshot = await getDocs(collection(db, 'users', userId, 'simulations'));`
 
-## 3. Credits System
+## 3. Credits System & Billing
 
-To implement the credit system:
-1.  Add a `credits` field to the User document in Firestore.
-2.  Create a Cloud Function (backend) to handle credit deduction securely. Do not deduct credits purely on the client side.
-3.  When a user clicks "Generate Analysis" (Step 12), call the Cloud Function to check balance and deduct 1 credit.
+The current `AuthContext` gives 9999 mock credits. To implement a real SaaS model:
+
+### A. Data Structure
+Add a `credits` field to the `users/{userId}` document in Firestore.
+
+### B. Consuming Credits (Backend)
+**Do not** rely on client-side logic (like the current `consumeCredit` function) for real billing, as it can be bypassed.
+1.  Create a **Firebase Cloud Function** `generateReport`.
+2.  This function should:
+    -   Accept the `scenario` data.
+    -   Check `db.collection('users').doc(uid).get()` for sufficient credits (> 0).
+    -   Run the financial model calculation (move `src/finance/engine.ts` logic to the Cloud Function).
+    -   Decrement credits: `transaction.update(userRef, { credits: firebase.firestore.FieldValue.increment(-1) })`.
+    -   Return the result.
+
+### C. Selling Credits (Stripe Integration)
+1.  Set up **Stripe**.
+2.  Create a "Buy Credits" page in the app.
+3.  Use **Firebase Extension: Run Payments with Stripe** OR write a Cloud Function:
+    -   Create a Stripe Checkout Session.
+    -   Webhooks listen for `checkout.session.completed`.
+    -   On success, increment the user's credits in Firestore: `credits: firebase.firestore.FieldValue.increment(10)`.
 
 ## 4. Deployment
 

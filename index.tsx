@@ -266,7 +266,7 @@ export default function Root() {
 }
 
 function App() {
-  const { user, login, logout, loading: authLoading } = useAuth();
+  const { user, login, logout, consumeCredit, loading: authLoading } = useAuth();
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -438,6 +438,11 @@ function App() {
   };
 
   const generateModel = async () => {
+    if (!consumeCredit(1)) {
+        alert("Crediti insufficienti. Ricarica il tuo account.");
+        return;
+    }
+
     setLoading(true);
     setError(null);
     try {
@@ -1225,7 +1230,27 @@ function App() {
       </nav>
 
       <main className="max-w-7xl mx-auto px-6 py-16">
-        {showDashboard && user ? (
+        {!user && !authLoading ? (
+            <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-8 animate-fade-in">
+                <div className="w-24 h-24 bg-conta-gold/10 rounded-3xl flex items-center justify-center mb-4 shadow-lg shadow-conta-gold/20">
+                    <img src="/logo-bull-alone.png" className="w-12 h-12 object-contain brightness-0 invert" alt="Logo" />
+                </div>
+                <h1 className="text-5xl font-black text-conta-coffee tracking-tighter max-w-2xl">
+                    Benvenuto in <span className="text-conta-gold">Contabile Advisor</span>
+                </h1>
+                <p className="text-xl text-stone-500 font-medium max-w-lg leading-relaxed">
+                    La piattaforma intelligente per la pianificazione finanziaria e strategica della tua startup.
+                </p>
+                <div className="flex flex-col sm:flex-row items-center gap-4 mt-8">
+                    <button onClick={login} className="px-10 py-4 bg-conta-coffee text-conta-cream rounded-full font-black uppercase text-xs tracking-[0.2em] flex items-center space-x-3 shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
+                        <UserIcon size={18} /> <span>Accedi per Iniziare</span>
+                    </button>
+                    <a href="#" className="px-10 py-4 bg-white border-2 border-stone-100 text-conta-coffee rounded-full font-black uppercase text-xs tracking-[0.2em] hover:border-conta-gold hover:text-conta-gold transition-all duration-300">
+                        Scopri di più
+                    </a>
+                </div>
+            </div>
+        ) : showDashboard && user ? (
             <div className="max-w-4xl mx-auto animate-fade-in">
                 <div className="flex justify-between items-center mb-8">
                     <h1 className="text-3xl font-black text-conta-coffee uppercase tracking-tighter">I tuoi Progetti</h1>
