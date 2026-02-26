@@ -13,21 +13,23 @@ export interface User {
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: () => Promise<void>;
+  login: () => Promise<void>; // Google
+  loginWithEmail: (email: string) => Promise<void>;
+  loginWithPhone: (phone: string) => Promise<void>;
   logout: () => Promise<void>;
   consumeCredit: (amount: number) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Mock Users
-const MOCK_USER: User = {
-  id: 'u_1234567890',
-  name: 'Contabile User',
-  email: 'user@example.com',
-  photoURL: 'https://ui-avatars.com/api/?name=Contabile+User&background=C5A065&color=fff',
-  credits: 9999 // Unlimited access as requested
-};
+// Helper to generate mock user
+const createMockUser = (name: string, email: string): User => ({
+  id: `u_${Date.now()}`,
+  name,
+  email,
+  photoURL: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=C5A065&color=fff`,
+  credits: 50 // Default starter credits
+});
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -42,12 +44,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(false);
   }, []);
 
+  const saveUserSession = (user: User) => {
+    setUser(user);
+    localStorage.setItem('contabile_auth_user', JSON.stringify(user));
+  };
+
   const login = async () => {
     setLoading(true);
     await new Promise(resolve => setTimeout(resolve, 800));
-    // Simulate login
-    setUser(MOCK_USER);
-    localStorage.setItem('contabile_auth_user', JSON.stringify(MOCK_USER));
+    // Simulate Google login
+    const mockUser = createMockUser("Utente Google", "user@gmail.com");
+    saveUserSession(mockUser);
+    setLoading(false);
+  };
+
+  const loginWithEmail = async (email: string) => {
+    setLoading(true);
+    await new Promise(resolve => setTimeout(resolve, 800));
+    // Simulate Email login (extract name from email)
+    const name = email.split('@')[0] || "Utente";
+    const mockUser = createMockUser(name, email);
+    saveUserSession(mockUser);
+    setLoading(false);
+  };
+
+  const loginWithPhone = async (phone: string) => {
+    setLoading(true);
+    await new Promise(resolve => setTimeout(resolve, 800));
+    // Simulate Phone login
+    const mockUser = createMockUser(`User ${phone.slice(-4)}`, `${phone}@phone.auth`);
+    saveUserSession(mockUser);
     setLoading(false);
   };
 
@@ -64,13 +90,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user.credits < amount) return false;
 
     const updatedUser = { ...user, credits: user.credits - amount };
-    setUser(updatedUser);
-    localStorage.setItem('contabile_auth_user', JSON.stringify(updatedUser));
+    saveUserSession(updatedUser);
     return true;
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, consumeCredit }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithEmail, loginWithPhone, logout, consumeCredit }}>
       {children}
     </AuthContext.Provider>
   );

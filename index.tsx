@@ -171,6 +171,64 @@ const PaymentTermsInput = ({ terms, onChange }: { terms: PaymentTerms, onChange:
 
 // --- Main App ---
 
+const LoginForm = () => {
+  const { login, loginWithEmail, loginWithPhone } = useAuth();
+  const [activeTab, setActiveTab] = useState<'social' | 'email' | 'phone'>('social');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+
+  return (
+    <div>
+      <div className="flex border-b border-stone-100 mb-6">
+        <button onClick={() => setActiveTab('social')} className={`flex-1 py-3 text-xs font-black uppercase tracking-widest ${activeTab === 'social' ? 'text-conta-coffee border-b-2 border-conta-gold' : 'text-stone-300'}`}>Social</button>
+        <button onClick={() => setActiveTab('email')} className={`flex-1 py-3 text-xs font-black uppercase tracking-widest ${activeTab === 'email' ? 'text-conta-coffee border-b-2 border-conta-gold' : 'text-stone-300'}`}>Email</button>
+        <button onClick={() => setActiveTab('phone')} className={`flex-1 py-3 text-xs font-black uppercase tracking-widest ${activeTab === 'phone' ? 'text-conta-coffee border-b-2 border-conta-gold' : 'text-stone-300'}`}>Telefono</button>
+      </div>
+
+      {activeTab === 'social' && (
+        <div className="space-y-4">
+          <button onClick={login} className="w-full py-4 bg-white border-2 border-stone-100 rounded-xl flex items-center justify-center space-x-3 hover:border-conta-gold transition-colors group">
+             <img src="https://www.svgrepo.com/show/475656/google-color.svg" className="w-5 h-5" alt="Google" />
+             <span className="text-xs font-bold text-conta-coffee uppercase tracking-wider group-hover:text-conta-gold">Accedi con Google</span>
+          </button>
+          <div className="text-center text-[10px] text-stone-400 font-medium pt-2">
+            Accesso sicuro e veloce senza password.
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'email' && (
+        <form onSubmit={(e) => { e.preventDefault(); loginWithEmail(email); }} className="space-y-4">
+          <InputGroup label="Email">
+            <input type="email" required className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl text-sm outline-none focus:border-conta-gold" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com"/>
+          </InputGroup>
+          <InputGroup label="Password">
+            <input type="password" required className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl text-sm outline-none focus:border-conta-gold" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••"/>
+          </InputGroup>
+          <button type="submit" className="w-full py-4 bg-conta-coffee text-white rounded-xl font-bold uppercase text-xs tracking-widest hover:bg-conta-coffee-light transition-all shadow-lg">
+            Accedi con Email
+          </button>
+        </form>
+      )}
+
+      {activeTab === 'phone' && (
+        <form onSubmit={(e) => { e.preventDefault(); loginWithPhone(phone); }} className="space-y-4">
+          <InputGroup label="Numero di Telefono">
+            <input type="tel" required className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl text-sm outline-none focus:border-conta-gold" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+39 333 1234567"/>
+          </InputGroup>
+          <InputGroup label="Password (OTP)">
+            <input type="password" required className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl text-sm outline-none focus:border-conta-gold" value={password} onChange={e => setPassword(e.target.value)} placeholder="123456"/>
+          </InputGroup>
+          <button type="submit" className="w-full py-4 bg-conta-coffee text-white rounded-xl font-bold uppercase text-xs tracking-widest hover:bg-conta-coffee-light transition-all shadow-lg">
+            Accedi con Telefono
+          </button>
+        </form>
+      )}
+    </div>
+  );
+};
+
 // Error Boundary
 class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasError: boolean, error: Error | null}> {
   constructor(props: {children: React.ReactNode}) {
@@ -1328,8 +1386,8 @@ function App() {
       <main className="max-w-7xl mx-auto px-6 py-16">
         {!user && !authLoading ? (
             <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-8 animate-fade-in">
-                <div className="w-24 h-24 bg-conta-gold/10 rounded-3xl flex items-center justify-center mb-4 shadow-lg shadow-conta-gold/20">
-                    <img src="/logo-bull-alone.png" className="w-12 h-12 object-contain brightness-0 invert" alt="Logo" />
+                <div className="w-28 h-28 bg-conta-gold/10 rounded-[2rem] flex items-center justify-center mb-4 shadow-xl shadow-conta-gold/20">
+                    <img src="/logo-bull-alone.png" className="w-16 h-16 object-contain opacity-80" alt="Logo" />
                 </div>
                 <h1 className="text-5xl font-black text-conta-coffee tracking-tighter max-w-2xl">
                     Benvenuto in <span className="text-conta-gold">Contabile Advisor</span>
@@ -1337,13 +1395,8 @@ function App() {
                 <p className="text-xl text-stone-500 font-medium max-w-lg leading-relaxed">
                     La piattaforma intelligente per la pianificazione finanziaria e strategica del tuo business.
                 </p>
-                <div className="flex flex-col sm:flex-row items-center gap-4 mt-8">
-                    <button onClick={login} className="px-10 py-4 bg-conta-coffee text-conta-cream rounded-full font-black uppercase text-xs tracking-[0.2em] flex items-center space-x-3 shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
-                        <UserIcon size={18} /> <span>Accedi per Iniziare</span>
-                    </button>
-                    <a href="#" className="px-10 py-4 bg-white border-2 border-stone-100 text-conta-coffee rounded-full font-black uppercase text-xs tracking-[0.2em] hover:border-conta-gold hover:text-conta-gold transition-all duration-300">
-                        Scopri di più
-                    </a>
+                <div className="w-full max-w-md mt-10 bg-white p-8 rounded-[2rem] shadow-2xl shadow-conta-gold/10 border border-stone-100">
+                    <LoginForm />
                 </div>
             </div>
         ) : showDashboard && user ? (
