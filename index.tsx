@@ -14,6 +14,9 @@ import {
 import ReportView from './src/components/ReportView';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { StorageService } from './src/services/storage';
+import { AIMagicButton } from './src/components/AIMagicButton';
+import { AIService } from './src/services/ai';
+import { AIAdvisorPanel } from './src/components/AIAdvisorPanel';
 
 // --- Types & Interfaces ---
 
@@ -164,95 +167,7 @@ const PaymentTermsInput = ({ terms, onChange }: { terms: PaymentTerms, onChange:
   </div>
 );
 
-const StepAdvisor = ({ step, business, scenario }: { step: number, business: any, scenario: ScenarioData }) => {
-  const tips: Record<number, { title: string, content: string, warning?: string }> = {
-    0: {
-      title: "Configurazione Societaria",
-      content: "La scelta del regime fiscale (Ordinario vs Forfettario) impatta significativamente sui margini netti. Per le startup innovative, assicurati di selezionare SRL o Startup Innovativa per accedere agli incentivi.",
-      warning: business.initialCash < 10000 ? "⚠️ Un capitale iniziale sotto i 10k€ potrebbe causare tensioni di liquidità nei primi 6 mesi." : undefined
-    },
-    1: {
-      title: "Strategia Scenari",
-      content: "Consigliamo di creare almeno 3 scenari: Base (realistico), Worst Case (-30% ricavi) e Best Case (+30% ricavi). Questo è fondamentale per la valutazione del rischio.",
-    },
-    2: {
-      title: "Modellazione Ricavi",
-      content: "Per i modelli SaaS, il Churn Rate è la metrica chiave. Punta a un churn mensile < 5%. Se operi in B2B Enterprise, i termini di pagamento sono spesso a 60-90 giorni, impattando il cash flow.",
-      warning: scenario.revenueStreams.length === 0 ? "⚠️ Inserisci almeno una fonte di ricavo per procedere con l'analisi." : undefined
-    },
-    3: {
-      title: "Costi Variabili (COGS)",
-      content: "Mantieni i costi variabili strettamente correlati ai ricavi. Per i servizi digitali, i costi server e payment processing sono le voci principali.",
-    },
-    4: {
-      title: "Costi Fissi (OPEX)",
-      content: "Attenzione all'incidenza dei costi fissi sui ricavi previsti. In fase di startup, cerca di mantenere flessibilità (es. affitti brevi, consulenti vs dipendenti).",
-    },
-    5: {
-      title: "Pianificazione HR",
-      content: "Il costo aziendale in Italia è circa il 130-140% della RAL. Assicurati di coprire il TFR e i contributi INPS. L'assunzione è spesso il costo maggiore.",
-      warning: scenario.personnel.length > 0 && scenario.personnel.reduce((acc: number, p: PersonnelItem) => acc + (p.salary * p.count), 0) > business.initialCash * 2 ? "⚠️ Il costo del personale annuale supera significativamente la liquidità iniziale." : undefined
-    },
-    6: {
-      title: "Investimenti (CAPEX)",
-      content: "Gli ammortamenti riducono l'utile imponibile ma non impattano la cassa. Verifica i coefficienti ministeriali per la tua categoria (es. 20% per hardware).",
-    },
-    7: {
-      title: "Ciclo Monetario",
-      content: "Il disallineamento tra incassi (DSO) e pagamenti (DPO) è la causa principale di fallimento. Cerca di incassare prima di pagare i fornitori.",
-    },
-    8: {
-      title: "Struttura Finanziaria",
-      content: "Un mix equilibrato di Equity (capitale proprio) e Debito è salutare. Le banche spesso richiedono che i soci versino almeno il 30-40% del fabbisogno.",
-    },
-    9: {
-      title: "Pianificazione Fiscale",
-      content: "L'IRES è al 24% e l'IRAP al 3.9% (base). Considera che l'IRAP si calcola su una base imponibile diversa (costo del lavoro spesso indeducibile).",
-    },
-    10: {
-      title: "Check Finale",
-      content: "Verifica che il mapping dei conti sia corretto per garantire un export Excel conforme agli standard civilistici.",
-    }
-  };
-
-  const tip = tips[step];
-  if (!tip && step < 11) return null;
-  if (step >= 11) return (
-    <div className="bg-conta-coffee text-conta-cream p-8 rounded-[2.5rem] sticky top-32 shadow-2xl">
-        <div className="flex items-center space-x-3 mb-4 text-conta-gold">
-            <img src="/logo-bull-alone.png" className="w-8 h-8 object-contain brightness-0 invert" alt="Logo" />
-            <h3 className="font-black text-lg uppercase tracking-widest">Analisi Completa</h3>
-        </div>
-        <p className="text-sm opacity-80 leading-relaxed mb-6">
-            Il modello è pronto. L'export Excel includerà tutti i dettagli civilistici e fiscali.
-        </p>
-    </div>
-  );
-
-  return (
-    <div className="bg-conta-coffee text-conta-cream p-8 rounded-[2.5rem] sticky top-32 shadow-2xl transition-all duration-500">
-      <div className="flex items-center space-x-3 mb-6 text-conta-gold">
-        <div className="w-10 h-10 p-2 bg-conta-gold/10 rounded-xl flex items-center justify-center">
-             <img src="/logo-bull-alone.png" className="w-full h-full object-contain brightness-0 invert" alt="Logo" />
-        </div>
-        <h3 className="font-black text-xs uppercase tracking-[0.2em]">{tip.title}</h3>
-      </div>
-      <p className="text-sm font-medium opacity-80 leading-loose mb-6">
-        {tip.content}
-      </p>
-      {tip.warning && (
-        <div className="bg-red-500/20 border border-red-500/30 p-4 rounded-2xl flex items-start space-x-3">
-          <AlertTriangle className="text-red-400 shrink-0 mt-0.5" size={16} />
-          <p className="text-xs font-bold text-red-100 leading-relaxed">{tip.warning}</p>
-        </div>
-      )}
-      <div className="mt-8 pt-6 border-t border-conta-gold/10 flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-conta-gold/60">
-        <span>Contabile Advisor AI</span>
-        <span>v3.0</span>
-      </div>
-    </div>
-  );
-};
+// StepAdvisor removed - Replaced by AIAdvisorPanel
 
 // --- Main App ---
 
@@ -937,6 +852,21 @@ function App() {
                             <InputGroup label="Nome Stream"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.name} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
                             <InputGroup label="Prezzo/ARPU (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.basePrice} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], basePrice: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
                             <InputGroup label="Crescita (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.growthRate} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], growthRate: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
+                            <InputGroup label="Churn Rate (%)">
+                                <div className="flex gap-2">
+                                  <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.churnRate} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], churnRate: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} />
+                                  <AIMagicButton
+                                    context={rs.name || "SaaS Subscription"}
+                                    fieldName="monthly churn rate percentage"
+                                    businessModel={business.businessModel}
+                                    onSuggestion={(val) => {
+                                      const n = [...currentScenario.revenueStreams];
+                                      n[idx].churnRate = Number(val);
+                                      updateCurrentScenario({revenueStreams: n});
+                                    }}
+                                  />
+                                </div>
+                            </InputGroup>
                         </div>
                         <PaymentTermsInput terms={rs.paymentTerms} onChange={t => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], paymentTerms: t }; updateCurrentScenario({revenueStreams: n})}} />
                     </div>
@@ -948,6 +878,21 @@ function App() {
                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                             <InputGroup label="Voce di Spesa"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.name} onChange={e => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({purchases: n})}} /></InputGroup>
                             <InputGroup label="Importo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.amount} onChange={e => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], amount: Number(e.target.value) }; updateCurrentScenario({purchases: n})}} /></InputGroup>
+                            <InputGroup label="Categoria (COGS)">
+                                <div className="flex gap-2">
+                                  <input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.category || 'COGS'} onChange={e => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], category: e.target.value }; updateCurrentScenario({purchases: n})}} />
+                                  <AIMagicButton
+                                    context={p.name}
+                                    fieldName="cost category (COGS)"
+                                    businessModel={business.businessModel}
+                                    onSuggestion={(val) => {
+                                      const n = [...currentScenario.purchases];
+                                      n[idx].category = val;
+                                      updateCurrentScenario({purchases: n});
+                                    }}
+                                  />
+                                </div>
+                            </InputGroup>
                             <InputGroup label="Frequenza">
                                 <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.frequency} onChange={e => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], frequency: e.target.value as any }; updateCurrentScenario({purchases: n})}}>
                                 <option value="monthly">Mensile</option>
@@ -968,6 +913,21 @@ function App() {
                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                             <InputGroup label="Descrizione"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.name} onChange={e => {const n = [...currentScenario.costs]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({costs: n})}} /></InputGroup>
                             <InputGroup label="Importo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.amount} onChange={e => {const n = [...currentScenario.costs]; n[idx] = { ...n[idx], amount: Number(e.target.value) }; updateCurrentScenario({costs: n})}} /></InputGroup>
+                            <InputGroup label="Categoria (OPEX)">
+                                <div className="flex gap-2">
+                                  <input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.category || 'General'} onChange={e => {const n = [...currentScenario.costs]; n[idx] = { ...n[idx], category: e.target.value }; updateCurrentScenario({costs: n})}} />
+                                  <AIMagicButton
+                                    context={c.name}
+                                    fieldName="operational expense category"
+                                    businessModel={business.businessModel}
+                                    onSuggestion={(val) => {
+                                      const n = [...currentScenario.costs];
+                                      n[idx].category = val;
+                                      updateCurrentScenario({costs: n});
+                                    }}
+                                  />
+                                </div>
+                            </InputGroup>
                             <InputGroup label="Frequenza">
                                 <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.frequency} onChange={e => {const n = [...currentScenario.costs]; n[idx] = { ...n[idx], frequency: e.target.value as any }; updateCurrentScenario({costs: n})}}>
                                 <option value="monthly">Mensile</option>
@@ -986,7 +946,21 @@ function App() {
                          <button onClick={() => updateCurrentScenario({personnel: currentScenario.personnel.filter(item => item.id !== p.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                             <InputGroup label="Ruolo"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.role} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], role: e.target.value }; updateCurrentScenario({personnel: n})}} /></InputGroup>
-                            <InputGroup label="RAL (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.salary} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], salary: Number(e.target.value) }; updateCurrentScenario({personnel: n})}} /></InputGroup>
+                            <InputGroup label="RAL (€)">
+                                <div className="flex gap-2">
+                                  <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.salary} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], salary: Number(e.target.value) }; updateCurrentScenario({personnel: n})}} />
+                                  <AIMagicButton
+                                    context={p.role || "Employee"}
+                                    fieldName="annual gross salary (RAL) in Italy"
+                                    businessModel={business.businessModel}
+                                    onSuggestion={(val) => {
+                                      const n = [...currentScenario.personnel];
+                                      n[idx].salary = Number(val);
+                                      updateCurrentScenario({personnel: n});
+                                    }}
+                                  />
+                                </div>
+                            </InputGroup>
                             <InputGroup label="Mese d'Inizio"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.startMonth} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], startMonth: Number(e.target.value) }; updateCurrentScenario({personnel: n})}} /></InputGroup>
                             <InputGroup label="Conteggio"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.count} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], count: Number(e.target.value) }; updateCurrentScenario({personnel: n})}} /></InputGroup>
                         </div>
@@ -997,33 +971,95 @@ function App() {
                     <div key={c.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
                          <button onClick={() => updateCurrentScenario({capex: currentScenario.capex.filter(item => item.id !== c.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
                          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <InputGroup label="Nome Asset"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.name} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({capex: n})}} /></InputGroup>
+                            <InputGroup label="Nome Asset">
+                              <div className="flex gap-2">
+                                <input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.name} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({capex: n})}} />
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (!c.name) return;
+                                    const analysis = await AIService.analyzeAsset(c.name);
+                                    if (analysis) {
+                                      const n = [...currentScenario.capex];
+                                      n[idx] = {
+                                        ...n[idx],
+                                        usefulLife: analysis.usefulLife,
+                                        depreciationRate: analysis.depreciationRate,
+                                        // We also update category if needed, casting to any for flexibility
+                                        ...({ category: analysis.category } as any)
+                                      };
+                                      updateCurrentScenario({ capex: n });
+                                    }
+                                  }}
+                                  className="p-3 bg-purple-50 text-purple-600 rounded-xl hover:bg-purple-100 transition-colors"
+                                  title="Analizza con AI"
+                                >
+                                  <Lightbulb size={18} />
+                                </button>
+                              </div>
+                            </InputGroup>
                             <InputGroup label="Categoria">
-                                <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(c as any).category || ''} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx] }; (n[idx] as any).category = e.target.value; updateCurrentScenario({capex: n})}}>
-                                <option value="">Seleziona...</option>
-                                <option value="Hardware">Hardware IT</option>
-                                <option value="Software">Software</option>
-                                <option value="Immobili">Immobili</option>
-                                <option value="Impianti e macchinari">Impianti e macchinari</option>
-                                <option value="Attrezzature">Attrezzature</option>
-                                <option value="Autoveicoli">Autoveicoli</option>
-                                <option value="Arredamenti">Arredamenti</option>
-                                </select>
+                                <div className="flex gap-2">
+                                  <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(c as any).category || ''} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx] }; (n[idx] as any).category = e.target.value; updateCurrentScenario({capex: n})}}>
+                                    <option value="">Seleziona...</option>
+                                    <option value="Hardware">Hardware IT</option>
+                                    <option value="Software">Software</option>
+                                    <option value="Immobili">Immobili</option>
+                                    <option value="Impianti e macchinari">Impianti e macchinari</option>
+                                    <option value="Attrezzature">Attrezzature</option>
+                                    <option value="Autoveicoli">Autoveicoli</option>
+                                    <option value="Arredamenti">Arredamenti</option>
+                                  </select>
+                                  <AIMagicButton
+                                    context={c.name}
+                                    fieldName="category"
+                                    businessModel={business.businessModel}
+                                    onSuggestion={(val) => {
+                                      const n = [...currentScenario.capex];
+                                      (n[idx] as any).category = val;
+                                      updateCurrentScenario({capex: n});
+                                    }}
+                                  />
+                                </div>
                             </InputGroup>
                             <InputGroup label="Importo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.amount} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], amount: Number(e.target.value) }; updateCurrentScenario({capex: n})}} /></InputGroup>
                             <InputGroup label="Mese Acquisto"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.purchaseMonth} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], purchaseMonth: Number(e.target.value) }; updateCurrentScenario({capex: n})}} /></InputGroup>
                             <InputGroup label="Vita Utile (anni)">
-                                <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none"
-                                value={c.usefulLife}
-                                onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], usefulLife: Number(e.target.value) }; updateCurrentScenario({capex: n})}}
-                                />
+                                <div className="flex gap-2">
+                                  <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none"
+                                  value={c.usefulLife}
+                                  onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], usefulLife: Number(e.target.value) }; updateCurrentScenario({capex: n})}}
+                                  />
+                                  <AIMagicButton
+                                    context={c.name || (c as any).category}
+                                    fieldName="useful life in years"
+                                    businessModel={business.businessModel}
+                                    onSuggestion={(val) => {
+                                      const n = [...currentScenario.capex];
+                                      n[idx].usefulLife = Number(val) || 5;
+                                      updateCurrentScenario({capex: n});
+                                    }}
+                                  />
+                                </div>
                             </InputGroup>
                             <InputGroup label="Tasso Ammortamento (%)">
-                                <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none"
-                                value={c.depreciationRate || ''}
-                                placeholder="Auto da coefficiente"
-                                onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], depreciationRate: Number(e.target.value) || undefined }; updateCurrentScenario({capex: n})}}
-                                />
+                                <div className="flex gap-2">
+                                  <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none"
+                                  value={c.depreciationRate || ''}
+                                  placeholder="Auto da coefficiente"
+                                  onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], depreciationRate: Number(e.target.value) || undefined }; updateCurrentScenario({capex: n})}}
+                                  />
+                                  <AIMagicButton
+                                    context={c.name || (c as any).category}
+                                    fieldName="Italian depreciation rate (percentage)"
+                                    businessModel={business.businessModel}
+                                    onSuggestion={(val) => {
+                                      const n = [...currentScenario.capex];
+                                      n[idx].depreciationRate = Number(val);
+                                      updateCurrentScenario({capex: n});
+                                    }}
+                                  />
+                                </div>
                             </InputGroup>
                         </div>
                         <div className="text-xs text-conta-coffee-light font-medium flex items-center space-x-2">
@@ -1090,11 +1126,29 @@ function App() {
               </div>
             </div>
             <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
-              <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Prestiti</h3>
+              <div className="flex justify-between items-center">
+                <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Prestiti</h3>
+                <AIMagicButton
+                    context="Prestiti bancari startup"
+                    fieldName="tasso interesse medio Italia"
+                    businessModel={business.businessModel}
+                    onSuggestion={(val) => alert(`Tasso suggerito dall'AI: ${val}%\nConsiglio: Verifica sempre il tasso effettivo globale (TAEG).`)}
+                    className="!p-1.5"
+                />
+              </div>
               <div className="text-sm text-stone-500 mb-4 font-medium">💡 I prestiti verranno gestiti automaticamente nel calcolo del cashflow.</div>
             </div>
              <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
-              <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Contributi & Grant</h3>
+               <div className="flex justify-between items-center">
+                  <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Contributi & Grant</h3>
+                   <AIMagicButton
+                    context="Bando Smart & Start o simili"
+                    fieldName="percentuale fondo perduto"
+                    businessModel={business.businessModel}
+                    onSuggestion={(val) => alert(`Percentuale tipica a fondo perduto: ${val}%\nNota: Dipende dal bando specifico (es. Smart&Start, Voucher 3I).`)}
+                    className="!p-1.5"
+                />
+               </div>
               <div className="text-sm text-stone-500 mb-4 font-medium">💡 I contributi pubblici possono essere aggiunti come voci straordinarie.</div>
             </div>
           </div>
@@ -1190,7 +1244,12 @@ function App() {
             </div>
             {step < 12 && (
                 <div className="hidden lg:block lg:col-span-1">
-                    <StepAdvisor step={step} business={business} scenario={currentScenario} />
+                    <AIAdvisorPanel
+                      step={step}
+                      stepName={steps[step]}
+                      businessData={business}
+                      currentScenario={currentScenario}
+                    />
                 </div>
             )}
         </div>
