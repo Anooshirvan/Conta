@@ -1,0 +1,1381 @@
+     1
+     2	import React, { useState, useEffect, useMemo } from 'react';
+     3	import { createRoot } from 'react-dom/client';
+     4	import * as XLSX from 'xlsx';
+     5	import {
+     6	  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, AreaChart, Area, ComposedChart, Line
+     7	} from 'recharts';
+     8	import {
+     9	  ChevronRight, ChevronLeft, Download, FileSpreadsheet, Building2, TrendingUp, Users, Wallet,
+    10	  Settings2, PieChart, Info, AlertTriangle, CheckCircle2, Loader2, Plus, Trash2,
+    11	  Briefcase, Landmark, Percent, Calendar, ClipboardCheck, ArrowRightLeft, Layers, Eye, Copy, Edit3, X,
+    12	  RefreshCw, DollarSign, Receipt, FileText, Activity, Lightbulb, User as UserIcon, LogOut, Save
+    13	} from 'lucide-react';
+    14	import ReportView from './src/components/ReportView';
+    15	import { AuthProvider, useAuth } from './src/contexts/AuthContext';
+    16	import { StorageService } from './src/services/storage';
+    17
+    18	// --- Types & Interfaces ---
+    19
+    20	interface PaymentTerms {
+    21	  p0: number; // % immediate
+    22	  p30: number; // % after 30 days
+    23	  p60: number; // % after 60 days
+    24	  p90: number; // % after 90 days
+    25	}
+    26
+    27	interface RevenueStream {
+    28	  id: string;
+    29	  name: string;
+    30	  type: string;
+    31	  basePrice: number;
+    32	  growthRate: number;
+    33	  churnRate: number;
+    34	  vatRate: number;
+    35	  paymentTerms: PaymentTerms;
+    36	}
+    37
+    38	interface CostItem {
+    39	  id: string;
+    40	  name: string;
+    41	  amount: number;
+    42	  type: 'fixed' | 'variable' | 'purchase';
+    43	  frequency: 'monthly' | 'one-time';
+    44	  occurrenceMonth?: number;
+    45	  category: string;
+    46	  vatRate: number;
+    47	  paymentTerms: PaymentTerms;
+    48	  stockVariation?: number;
+    49	}
+    50
+    51	interface PersonnelItem {
+    52	  id: string;
+    53	  role: string;
+    54	  salary: number;
+    55	  count: number;
+    56	  startMonth: number;
+    57	  has14th: boolean;
+    58	  inpsRate: number;
+    59	  tfrRate: number;
+    60	}
+    61
+    62	interface CapexItem {
+    63	  id: string;
+    64	  name: string;
+    65	  amount: number;
+    66	  usefulLife: number;
+    67	  depreciationRate: number;
+    68	  purchaseMonth: number;
+    69	}
+    70
+    71	interface ScenarioData {
+    72	  name: string;
+    73	  revenueStreams: RevenueStream[];
+    74	  costs: CostItem[];
+    75	  purchases: CostItem[];
+    76	  personnel: PersonnelItem[];
+    77	  capex: CapexItem[];
+    78	}
+    79
+    80	interface ModelOutput {
+    81	  narrative: string;
+    82	  sheets: {
+    83	    name: string;
+    84	    rows: any[][];
+    85	  }[];
+    86	  kpis: {
+    87	    label: string;
+    88	    value: string;
+    89	    description: string;
+    90	    scenarioValues?: Record<string, string>;
+    91	  }[];
+    92	  chartData: any[];
+    93	  comparisonData: {
+    94	    scenario: string;
+    95	    ebitdaY1: number;
+    96	    cashY1: number;
+    97	    breakEvenMonth: string;
+    98	  }[];
+    99	}
+   100
+   101	// --- Constants ---
+   102
+   103	const BUSINESS_MODELS = ["SaaS", "Ecommerce", "Servizi", "Manifattura", "Ristorante", "Marketplace", "Hardware+SW", "Retail", "Altro"];
+   104	const LEGAL_FORMS = ["SRL", "SRLS", "Ditta Individuale", "Startup Innovativa", "SNC", "SAS", "SPA"];
+   105	const REGIONS = ["Abruzzo", "Basilicata", "Calabria", "Campania", "Emilia-Romagna", "Friuli Venezia Giulia", "Lazio", "Liguria", "Lombardia", "Marche", "Molise", "Piemonte", "Puglia", "Sardegna", "Sicilia", "Toscana", "Trentino-Alto Adige", "Umbria", "Valle d'Aosta", "Veneto"];
+   106
+   107	// --- UI Components ---
+   108
+   109	const StepIndicator = ({ current, total, titles }: { current: number; total: number; titles: string[] }) => (
+   110	  <div className="mb-12 px-4">
+   111	    <div className="flex items-center justify-between mb-4">
+   112	      <span className="text-[10px] font-black text-conta-gold uppercase tracking-[0.2em]">Step {current + 1} di {total}</span>
+   113	      <span className="text-[10px] font-black text-conta-coffee-light uppercase tracking-widest">{titles[current]}</span>
+   114	    </div>
+   115	    <div className="flex space-x-2">
+   116	      {Array.from({ length: total }).map((_, i) => (
+   117	        <div key={i} className={`h-1 flex-1 rounded-full transition-all duration-700 ${i <= current ? 'bg-conta-gold' : 'bg-conta-gold-light/30'}`} />
+   118	      ))}
+   119	    </div>
+   120	  </div>
+   121	);
+   122
+   123	const SectionHeader = ({ icon: Icon, title, description, color = "conta-gold" }: any) => (
+   124	  <div className="mb-10 text-center md:text-left">
+   125	    <div className="inline-flex items-center space-x-3 mb-3 bg-conta-sand px-4 py-2 rounded-full border border-conta-gold-light/20">
+   126	      <Icon size={18} className="text-conta-coffee" />
+   127	      <h2 className="text-sm font-black text-conta-coffee uppercase tracking-widest">{title}</h2>
+   128	    </div>
+   129	    <p className="text-sm text-conta-coffee-light font-medium max-w-2xl leading-relaxed">{description}</p>
+   130	  </div>
+   131	);
+   132
+   133	const InputGroup = ({ label, children, info }: any) => (
+   134	  <div className="space-y-2">
+   135	    <div className="flex items-center space-x-2">
+   136	      <label className="text-[10px] font-black text-conta-coffee/60 uppercase tracking-widest">{label}</label>
+   137	      {info && (
+   138	        <div className="group relative cursor-help">
+   139	          <Info size={12} className="text-conta-gold" />
+   140	          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 p-3 bg-conta-coffee text-conta-cream text-xs rounded-xl shadow-xl opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-none border border-conta-gold/20 leading-relaxed font-medium">
+   141	            {info}
+   142	          </div>
+   143	        </div>
+   144	      )}
+   145	    </div>
+   146	    {children}
+   147	  </div>
+   148	);
+   149
+   150	const PaymentTermsInput = ({ terms, onChange }: { terms: PaymentTerms, onChange: (t: PaymentTerms) => void }) => (
+   151	  <div className="grid grid-cols-4 gap-3 bg-conta-sand/30 p-4 rounded-xl border border-dashed border-conta-coffee/10">
+   152	    <InputGroup label="Mese 0 (%)">
+   153	      <input type="number" className="w-full text-xs p-2.5 bg-white border border-stone-200 rounded-lg focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none transition-all text-conta-coffee font-medium" value={terms.p0} onChange={e => onChange({...terms, p0: Number(e.target.value)})} />
+   154	    </InputGroup>
+   155	    <InputGroup label="+30g (%)">
+   156	      <input type="number" className="w-full text-xs p-2.5 bg-white border border-stone-200 rounded-lg focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none transition-all text-conta-coffee font-medium" value={terms.p30} onChange={e => onChange({...terms, p30: Number(e.target.value)})} />
+   157	    </InputGroup>
+   158	    <InputGroup label="+60g (%)">
+   159	      <input type="number" className="w-full text-xs p-2.5 bg-white border border-stone-200 rounded-lg focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none transition-all text-conta-coffee font-medium" value={terms.p60} onChange={e => onChange({...terms, p60: Number(e.target.value)})} />
+   160	    </InputGroup>
+   161	    <InputGroup label="+90g (%)">
+   162	      <input type="number" className="w-full text-xs p-2.5 bg-white border border-stone-200 rounded-lg focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none transition-all text-conta-coffee font-medium" value={terms.p90} onChange={e => onChange({...terms, p90: Number(e.target.value)})} />
+   163	    </InputGroup>
+   164	  </div>
+   165	);
+   166
+   167	const StepAdvisor = ({ step, business, scenario }: { step: number, business: any, scenario: ScenarioData }) => {
+   168	  const tips: Record<number, { title: string, content: string, warning?: string }> = {
+   169	    0: {
+   170	      title: "Configurazione Societaria",
+   171	      content: "La scelta del regime fiscale (Ordinario vs Forfettario) impatta significativamente sui margini netti. Per le startup innovative, assicurati di selezionare SRL o Startup Innovativa per accedere agli incentivi.",
+   172	      warning: business.initialCash < 10000 ? "⚠️ Un capitale iniziale sotto i 10k€ potrebbe causare tensioni di liquidità nei primi 6 mesi." : undefined
+   173	    },
+   174	    1: {
+   175	      title: "Strategia Scenari",
+   176	      content: "Consigliamo di creare almeno 3 scenari: Base (realistico), Worst Case (-30% ricavi) e Best Case (+30% ricavi). Questo è fondamentale per la valutazione del rischio.",
+   177	    },
+   178	    2: {
+   179	      title: "Modellazione Ricavi",
+   180	      content: "Per i modelli SaaS, il Churn Rate è la metrica chiave. Punta a un churn mensile < 5%. Se operi in B2B Enterprise, i termini di pagamento sono spesso a 60-90 giorni, impattando il cash flow.",
+   181	      warning: scenario.revenueStreams.length === 0 ? "⚠️ Inserisci almeno una fonte di ricavo per procedere con l'analisi." : undefined
+   182	    },
+   183	    3: {
+   184	      title: "Costi Variabili (COGS)",
+   185	      content: "Mantieni i costi variabili strettamente correlati ai ricavi. Per i servizi digitali, i costi server e payment processing sono le voci principali.",
+   186	    },
+   187	    4: {
+   188	      title: "Costi Fissi (OPEX)",
+   189	      content: "Attenzione all'incidenza dei costi fissi sui ricavi previsti. In fase di startup, cerca di mantenere flessibilità (es. affitti brevi, consulenti vs dipendenti).",
+   190	    },
+   191	    5: {
+   192	      title: "Pianificazione HR",
+   193	      content: "Il costo aziendale in Italia è circa il 130-140% della RAL. Assicurati di coprire il TFR e i contributi INPS. L'assunzione è spesso il costo maggiore.",
+   194	      warning: scenario.personnel.length > 0 && scenario.personnel.reduce((acc: number, p: PersonnelItem) => acc + (p.salary * p.count), 0) > business.initialCash * 2 ? "⚠️ Il costo del personale annuale supera significativamente la liquidità iniziale." : undefined
+   195	    },
+   196	    6: {
+   197	      title: "Investimenti (CAPEX)",
+   198	      content: "Gli ammortamenti riducono l'utile imponibile ma non impattano la cassa. Verifica i coefficienti ministeriali per la tua categoria (es. 20% per hardware).",
+   199	    },
+   200	    7: {
+   201	      title: "Ciclo Monetario",
+   202	      content: "Il disallineamento tra incassi (DSO) e pagamenti (DPO) è la causa principale di fallimento. Cerca di incassare prima di pagare i fornitori.",
+   203	    },
+   204	    8: {
+   205	      title: "Struttura Finanziaria",
+   206	      content: "Un mix equilibrato di Equity (capitale proprio) e Debito è salutare. Le banche spesso richiedono che i soci versino almeno il 30-40% del fabbisogno.",
+   207	    },
+   208	    9: {
+   209	      title: "Pianificazione Fiscale",
+   210	      content: "L'IRES è al 24% e l'IRAP al 3.9% (base). Considera che l'IRAP si calcola su una base imponibile diversa (costo del lavoro spesso indeducibile).",
+   211	    },
+   212	    10: {
+   213	      title: "Check Finale",
+   214	      content: "Verifica che il mapping dei conti sia corretto per garantire un export Excel conforme agli standard civilistici.",
+   215	    }
+   216	  };
+   217
+   218	  const tip = tips[step];
+   219	  if (!tip && step < 11) return null;
+   220	  if (step >= 11) return (
+   221	    <div className="bg-conta-coffee text-conta-cream p-8 rounded-[2.5rem] sticky top-32 shadow-2xl">
+   222	        <div className="flex items-center space-x-3 mb-4 text-conta-gold">
+   223	            <img src="/logo-bull-alone.png" className="w-8 h-8 object-contain brightness-0 invert" alt="Logo" />
+   224	            <h3 className="font-black text-lg uppercase tracking-widest">Analisi Completa</h3>
+   225	        </div>
+   226	        <p className="text-sm opacity-80 leading-relaxed mb-6">
+   227	            Il modello è pronto. L'export Excel includerà tutti i dettagli civilistici e fiscali.
+   228	        </p>
+   229	    </div>
+   230	  );
+   231
+   232	  return (
+   233	    <div className="bg-conta-coffee text-conta-cream p-8 rounded-[2.5rem] sticky top-32 shadow-2xl transition-all duration-500">
+   234	      <div className="flex items-center space-x-3 mb-6 text-conta-gold">
+   235	        <div className="w-10 h-10 p-2 bg-conta-gold/10 rounded-xl flex items-center justify-center">
+   236	             <img src="/logo-bull-alone.png" className="w-full h-full object-contain brightness-0 invert" alt="Logo" />
+   237	        </div>
+   238	        <h3 className="font-black text-xs uppercase tracking-[0.2em]">{tip.title}</h3>
+   239	      </div>
+   240	      <p className="text-sm font-medium opacity-80 leading-loose mb-6">
+   241	        {tip.content}
+   242	      </p>
+   243	      {tip.warning && (
+   244	        <div className="bg-red-500/20 border border-red-500/30 p-4 rounded-2xl flex items-start space-x-3">
+   245	          <AlertTriangle className="text-red-400 shrink-0 mt-0.5" size={16} />
+   246	          <p className="text-xs font-bold text-red-100 leading-relaxed">{tip.warning}</p>
+   247	        </div>
+   248	      )}
+   249	      <div className="mt-8 pt-6 border-t border-conta-gold/10 flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-conta-gold/60">
+   250	        <span>Contabile Advisor AI</span>
+   251	        <span>v3.0</span>
+   252	      </div>
+   253	    </div>
+   254	  );
+   255	};
+   256
+   257	// --- Main App ---
+   258
+   259	// Wrapper for AuthProvider
+   260	export default function Root() {
+   261	  return (
+   262	    <AuthProvider>
+   263	      <App />
+   264	    </AuthProvider>
+   265	  );
+   266	}
+   267
+   268	function App() {
+   269	  const { user, login, logout, consumeCredit, loading: authLoading } = useAuth();
+   270	  const [step, setStep] = useState(0);
+   271	  const [loading, setLoading] = useState(false);
+   272	  const [error, setError] = useState<string | null>(null);
+   273	  const [output, setOutput] = useState<ModelOutput | null>(null);
+   274	  const [activeScenarioId, setActiveScenarioId] = useState("s1");
+   275	  const [showDashboard, setShowDashboard] = useState(false);
+   276	  const [savedSimulations, setSavedSimulations] = useState<any[]>([]);
+   277
+   278	  // Load simulations when entering dashboard
+   279	  useEffect(() => {
+   280	    if (user && showDashboard) {
+   281	        setSavedSimulations(StorageService.getAll(user.id));
+   282	    }
+   283	  }, [user, showDashboard]);
+   284
+   285	  // Load a simulation
+   286	  const loadSimulation = (sim: any) => {
+   287	      setBusiness(sim.business);
+   288	      setScenarios(sim.scenarios);
+   289	      setStep(0);
+   290	      setShowDashboard(false);
+   291	      setOutput(null); // Reset output until regenerated
+   292	  };
+   293
+   294	  const saveSimulation = () => {
+   295	      if (!user) {
+   296	          alert("Devi effettuare il login per salvare.");
+   297	          login();
+   298	          return;
+   299	      }
+   300	      const name = prompt("Nome della simulazione:", business.name) || business.name;
+   301	      StorageService.saveSimulation(user.id, {
+   302	          name,
+   303	          business,
+   304	          scenarios
+   305	      });
+   306	      alert("Simulazione salvata con successo!");
+   307	  };
+   308
+   309	  // Global Config - Extended for 12-step wizard
+   310	  const [business, setBusiness] = useState({
+   311	    name: "Nuovo Progetto",
+   312	    industry: "Tecnologia",
+   313	    businessModel: "SaaS",
+   314	    legalForm: "SRL",
+   315	    regime: "Ordinario",
+   316	    region: "Lombardia",
+   317	    vatStatus: true,
+   318	    initialCash: 25000,
+   319	    startYear: new Date().getFullYear(),
+   320	    startMonth: 1,
+   321	    projectionHorizon: 3, // years
+   322	    currency: "EUR",
+   323	    atecoCode: "",
+   324	    monthlyTaxBooking: false,
+   325	    vatSettlementFrequency: "monthly" as 'monthly' | 'quarterly',
+   326	    // Working Capital (Step 8)
+   327	    workingCapital: {
+   328	      ar: {
+   329	        defaultPaymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 },
+   330	        badDebtAllowance: 0
+   331	      },
+   332	      ap: {
+   333	        defaultPaymentTerms: { p0: 50, p30: 50, p60: 0, p90: 0 }
+   334	      },
+   335	      inventory: {
+   336	        enabled: false,
+   337	        model: 'none' as 'none' | 'simple',
+   338	        stockDays: 30,
+   339	        inventoryPercentOfCOGS: 0
+   340	      },
+   341	      vat: {
+   342	        settlement: 'monthly' as 'monthly' | 'quarterly',
+   343	        paymentDelay: 1,
+   344	        creditCarryForward: true
+   345	      }
+   346	    },
+   347	    // Financing & Equity (Step 9)
+   348	    equity: {
+   349	      initialInjection: 25000,
+   350	      injectionDate: 1,
+   351	      additionalInjections: []
+   352	    },
+   353	    loans: [],
+   354	    grants: [],
+   355	    // Taxes (Step 10)
+   356	    taxes: {
+   357	      ires: 24,
+   358	      irap: 3.9,
+   359	      lossCarryForward: true,
+   360	      paymentTiming: 'annual-settlement' as 'monthly-accrual' | 'annual-settlement'
+   361	    },
+   362	    provisions: [],
+   363	    extraordinaryItems: []
+   364	  });
+   365
+   366	  // Dynamic Scenarios state
+   367	  const [scenarios, setScenarios] = useState<Record<string, ScenarioData>>({
+   368	    "s1": {
+   369	      name: "Scenario Base",
+   370	      revenueStreams: [{ id: 'r1', name: 'Abbonamento Mensile', type: 'Recurring', basePrice: 49, growthRate: 10, churnRate: 5, vatRate: 22, paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 } }],
+   371	      costs: [
+   372	        { id: 'c1', name: 'Marketing Ads', amount: 1500, type: 'variable', frequency: 'monthly', category: 'S&M', vatRate: 22, paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 } },
+   373	        { id: 'c2', name: 'Server & Cloud', amount: 300, type: 'variable', frequency: 'monthly', category: 'Ops', vatRate: 22, paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 } },
+   374	        { id: 'c3', name: 'Affitto Ufficio', amount: 1200, type: 'fixed', frequency: 'monthly', category: 'Admin', vatRate: 22, paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 } }
+   375	      ],
+   376	      purchases: [],
+   377	      personnel: [{ id: 'p1', role: 'Sviluppatore', salary: 35000, count: 1, startMonth: 2, has14th: false, inpsRate: 24, tfrRate: 7.41 }],
+   378	      capex: [{ id: 'i1', name: 'Laptops', amount: 5000, usefulLife: 3, depreciationRate: 33.3, purchaseMonth: 1 }]
+   379	    }
+   380	  });
+   381
+   382	  const steps = [
+   383	    "Identità Aziendale",           // Step 1
+   384	    "Setup Scenari",                // Step 2
+   385	    "Modello Entrate",              // Step 3
+   386	    "Acquisti & Costi Variabili",   // Step 4
+   387	    "Costi Fissi Operativi",       // Step 5
+   388	    "Personale & Payroll",          // Step 6
+   389	    "CAPEX & Ammortamenti",         // Step 7
+   390	    "Capitale Circolante",          // Step 8
+   391	    "Finanziamenti & Equity",       // Step 9
+   392	    "Tasse & Voci Statutarie",      // Step 10
+   393	    "Riclassificazione & Mapping",  // Step 11
+   394	    "Revisione & Export"            // Step 12
+   395	  ];
+   396
+   397	  const currentScenario = scenarios[activeScenarioId];
+   398
+   399	  const updateCurrentScenario = (updates: Partial<ScenarioData>) => {
+   400	    setScenarios(prev => ({
+   401	      ...prev,
+   402	      [activeScenarioId]: { ...prev[activeScenarioId], ...updates }
+   403	    }));
+   404	  };
+   405
+   406	  const addNewScenario = () => {
+   407	    const id = `s${Date.now()}`;
+   408	    const base = Object.values(scenarios)[0];
+   409	    setScenarios(prev => ({
+   410	      ...prev,
+   411	      [id]: { ...JSON.parse(JSON.stringify(base)), name: `Nuovo Scenario ${Object.keys(prev).length + 1}` }
+   412	    }));
+   413	    setActiveScenarioId(id);
+   414	  };
+   415
+   416	  const duplicateScenario = (id: string) => {
+   417	    const newId = `s${Date.now()}`;
+   418	    setScenarios(prev => ({
+   419	      ...prev,
+   420	      [newId]: { ...JSON.parse(JSON.stringify(prev[id])), name: `${prev[id].name} (Copia)` }
+   421	    }));
+   422	    setActiveScenarioId(newId);
+   423	  };
+   424
+   425	  const removeScenario = (id: string) => {
+   426	    if (Object.keys(scenarios).length <= 1) return;
+   427	    const newScenarios = { ...scenarios };
+   428	    delete newScenarios[id];
+   429	    setScenarios(newScenarios);
+   430	    setActiveScenarioId(Object.keys(newScenarios)[0]);
+   431	  };
+   432
+   433	  const renameScenario = (id: string, newName: string) => {
+   434	    setScenarios(prev => ({
+   435	      ...prev,
+   436	      [id]: { ...prev[id], name: newName }
+   437	    }));
+   438	  };
+   439
+   440	  const generateModel = async () => {
+   441	    if (!consumeCredit(1)) {
+   442	        alert("Crediti insufficienti. Ricarica il tuo account.");
+   443	        return;
+   444	    }
+   445
+   446	    setLoading(true);
+   447	    setError(null);
+   448	    try {
+   449	      // Use deterministic financial engine instead of AI (browser-compatible version)
+   450	      const { generateMultipleScenarios } = await import('./src/finance/engine-browser.js');
+   451
+   452	      // Generate models for all scenarios
+   453	      const engineOutputs = generateMultipleScenarios(scenarios, business, 36);
+   454
+   455	      // Convert engine outputs to display format
+   456	      const monthNames = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+   457
+   458	      // Build chart data
+   459	      const chartData: any[] = [];
+   460	      for (let month = 1; month <= 36; month++) {
+   461	        const monthIndex = (month - 1) % 12;
+   462	        const year = business.startYear + Math.floor((month - 1) / 12);
+   463	        const monthName = `${monthNames[monthIndex]} ${year}`;
+   464
+   465	        const row: any = { month: monthName };
+   466	        for (const [scenarioId, output] of Object.entries(engineOutputs)) {
+   467	          const pl = output.monthlyPL[month - 1];
+   468	          row[`${scenarioId}Revenue`] = pl.revenueNet;
+   469	          row[`${scenarioId}EBITDA`] = pl.ebitda;
+   470	          row[`${scenarioId}Cash`] = output.monthlyCashflow[month - 1].closingCash;
+   471	        }
+   472	        chartData.push(row);
+   473	      }
+   474
+   475	      // Build KPIs
+   476	      const kpis: ModelOutput['kpis'] = [];
+   477	      const scenarioIds = Object.keys(scenarios);
+   478
+   479	      // Total Revenue
+   480	      kpis.push({
+   481	        label: 'Ricavi Totali',
+   482	        value: Object.values(engineOutputs)[0]?.kpis.totalRevenue.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' }) || '0',
+   483	        description: 'Ricavi totali nel periodo',
+   484	        scenarioValues: Object.fromEntries(
+   485	          scenarioIds.map(id => [id, engineOutputs[id]?.kpis.totalRevenue.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' }) || '0'])
+   486	        ),
+   487	      });
+   488
+   489	      // EBITDA
+   490	      kpis.push({
+   491	        label: 'EBITDA',
+   492	        value: Object.values(engineOutputs)[0]?.kpis.totalEBITDA.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' }) || '0',
+   493	        description: 'Earnings Before Interest, Taxes, Depreciation and Amortization',
+   494	        scenarioValues: Object.fromEntries(
+   495	          scenarioIds.map(id => [id, engineOutputs[id]?.kpis.totalEBITDA.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' }) || '0'])
+   496	        ),
+   497	      });
+   498
+   499	      // EBITDA Margin
+   500	      kpis.push({
+   501	        label: 'Margine EBITDA',
+   502	        value: `${Object.values(engineOutputs)[0]?.kpis.ebitdaMargin.toFixed(1) || '0'}%`,
+   503	        description: 'Margine EBITDA percentuale',
+   504	        scenarioValues: Object.fromEntries(
+   505	          scenarioIds.map(id => [id, `${engineOutputs[id]?.kpis.ebitdaMargin.toFixed(1) || '0'}%`])
+   506	        ),
+   507	      });
+   508
+   509	      // Net Income
+   510	      kpis.push({
+   511	        label: 'Utile Netto',
+   512	        value: Object.values(engineOutputs)[0]?.kpis.totalNetIncome.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' }) || '0',
+   513	        description: 'Utile netto dopo tasse',
+   514	        scenarioValues: Object.fromEntries(
+   515	          scenarioIds.map(id => [id, engineOutputs[id]?.kpis.totalNetIncome.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' }) || '0'])
+   516	        ),
+   517	      });
+   518
+   519	      // Cash at End
+   520	      kpis.push({
+   521	        label: 'Cash Finale',
+   522	        value: Object.values(engineOutputs)[0]?.kpis.cashAtEnd.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' }) || '0',
+   523	        description: 'Disponibilità liquide alla fine del periodo',
+   524	        scenarioValues: Object.fromEntries(
+   525	          scenarioIds.map(id => [id, engineOutputs[id]?.kpis.cashAtEnd.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' }) || '0'])
+   526	        ),
+   527	      });
+   528
+   529	      // Break-even Month
+   530	      kpis.push({
+   531	        label: 'Mese Break-Even',
+   532	        value: Object.values(engineOutputs)[0]?.kpis.breakEvenMonth
+   533	          ? `Mese ${Object.values(engineOutputs)[0]?.kpis.breakEvenMonth}`
+   534	          : 'Non raggiunto',
+   535	        description: 'Mese in cui il cash flow cumulativo diventa positivo',
+   536	        scenarioValues: Object.fromEntries(
+   537	          scenarioIds.map(id => [id, engineOutputs[id]?.kpis.breakEvenMonth
+   538	            ? `Mese ${engineOutputs[id]?.kpis.breakEvenMonth}`
+   539	            : 'Non raggiunto'])
+   540	        ),
+   541	      });
+   542
+   543	      // Build comparison data
+   544	      const comparisonData = scenarioIds.map(id => {
+   545	        const output = engineOutputs[id];
+   546	        const scenario = scenarios[id];
+   547	        return {
+   548	          scenario: scenario.name,
+   549	          ebitdaY1: output.kpis.totalEBITDA,
+   550	          cashY1: output.kpis.cashAtEnd,
+   551	          breakEvenMonth: output.kpis.breakEvenMonth
+   552	            ? `Mese ${output.kpis.breakEvenMonth}`
+   553	            : 'Non raggiunto',
+   554	        };
+   555	      });
+   556
+   557	      // Build sheets for Excel export
+   558	      const sheets: ModelOutput['sheets'] = [];
+   559
+   560	      // P&L sheet for first scenario
+   561	      const firstScenarioId = scenarioIds[0];
+   562	      const firstOutput = engineOutputs[firstScenarioId];
+   563	      if (firstOutput) {
+   564	        const plSheet = {
+   565	          name: `Conto Economico - ${scenarios[firstScenarioId].name}`,
+   566	          rows: [
+   567	            ['Mese', 'Anno', 'Ricavi', 'Costi Variabili', 'Costi Fissi', 'Personale', 'Ammortamenti', 'EBITDA', 'EBIT', 'Tasse', 'Utile Netto'],
+   568	            ...firstOutput.monthlyPL.map(pl => [
+   569	              pl.month,
+   570	              pl.year,
+   571	              pl.revenueNet.toFixed(2),
+   572	              (pl.variableCostsNet + pl.purchasesNet).toFixed(2),
+   573	              pl.fixedCostsNet.toFixed(2),
+   574	              pl.personnelTotal.toFixed(2),
+   575	              pl.depreciation.toFixed(2),
+   576	              pl.ebitda.toFixed(2),
+   577	              pl.ebit.toFixed(2),
+   578	              pl.taxes.toFixed(2),
+   579	              pl.netIncome.toFixed(2),
+   580	            ]),
+   581	          ],
+   582	        };
+   583	        sheets.push(plSheet);
+   584	      }
+   585
+   586	      // Balance Sheet
+   587	      if (firstOutput && firstOutput.annualBalanceSheet.length > 0) {
+   588	        const bsSheet = {
+   589	          name: 'Stato Patrimoniale',
+   590	          rows: [
+   591	            ['Anno', 'Attività Correnti', 'Attività Fisse', 'Totale Attività', 'Passività', 'Patrimonio Netto', 'Totale Passività + PN'],
+   592	            ...firstOutput.annualBalanceSheet.map(bs => [
+   593	              bs.year,
+   594	              bs.assets.currentAssets.total.toFixed(2),
+   595	              bs.assets.fixedAssets.net.toFixed(2),
+   596	              bs.assets.totalAssets.toFixed(2),
+   597	              bs.liabilities.totalLiabilities.toFixed(2),
+   598	              bs.equity.total.toFixed(2),
+   599	              bs.totalLiabilitiesAndEquity.toFixed(2),
+   600	            ]),
+   601	          ],
+   602	        };
+   603	        sheets.push(bsSheet);
+   604	      }
+   605
+   606	      // Comparative Analysis
+   607	      const compSheet = {
+   608	        name: 'Analisi Comparativa',
+   609	        rows: [
+   610	          ['KPI', ...scenarioIds.map(id => scenarios[id].name)],
+   611	          ['Ricavi Totali', ...scenarioIds.map(id => engineOutputs[id].kpis.totalRevenue.toFixed(2))],
+   612	          ['EBITDA', ...scenarioIds.map(id => engineOutputs[id].kpis.totalEBITDA.toFixed(2))],
+   613	          ['EBIT', ...scenarioIds.map(id => engineOutputs[id].kpis.totalEBIT.toFixed(2))],
+   614	          ['Utile Netto', ...scenarioIds.map(id => engineOutputs[id].kpis.totalNetIncome.toFixed(2))],
+   615	          ['Margine EBITDA %', ...scenarioIds.map(id => engineOutputs[id].kpis.ebitdaMargin.toFixed(1))],
+   616	          ['Margine Netto %', ...scenarioIds.map(id => engineOutputs[id].kpis.netMargin.toFixed(1))],
+   617	          ['Cash Finale', ...scenarioIds.map(id => engineOutputs[id].kpis.cashAtEnd.toFixed(2))],
+   618	          ['Mese Break-Even', ...scenarioIds.map(id => engineOutputs[id].kpis.breakEvenMonth || 'N/A')],
+   619	        ],
+   620	      };
+   621	      sheets.push(compSheet);
+   622
+   623	      // Generate narrative (Use the AI Advisor narrative from the first scenario + summary)
+   624	      const primaryOutput = engineOutputs[scenarioIds[0]];
+   625	      let narrative = primaryOutput.narrative || '';
+   626
+   627	      // Append comparison if multiple scenarios
+   628	      if (scenarioIds.length > 1) {
+   629	        narrative += `\n\n## 5. Analisi Comparativa Scenari\n`;
+   630	        narrative += scenarioIds.map(id => {
+   631	          const output = engineOutputs[id];
+   632	          const scenario = scenarios[id];
+   633	          return `- **${scenario.name}**: EBITDA €${output.kpis.totalEBITDA.toLocaleString('it-IT', {maximumFractionDigits: 0})} | Cash €${output.kpis.cashAtEnd.toLocaleString('it-IT', {maximumFractionDigits: 0})}`;
+   634	        }).join('\n');
+   635	      }
+   636
+   637	      const data: ModelOutput = {
+   638	        narrative,
+   639	        sheets,
+   640	        kpis,
+   641	        chartData,
+   642	        comparisonData,
+   643	        engineOutputs, // Store for Excel export
+   644	      };
+   645
+   646	      setOutput(data);
+   647	      setStep(steps.length);
+   648	    } catch (err: any) {
+   649	      console.error('Error generating model:', err);
+   650	      setError(`Errore nella generazione del modello: ${err.message || 'Errore sconosciuto'}`);
+   651	    } finally {
+   652	      setLoading(false);
+   653	    }
+   654	  };
+   655
+   656	  const downloadXLSX = async () => {
+   657	    if (!output || !output.engineOutputs) {
+   658	      alert('Genera prima il modello finanziario');
+   659	      return;
+   660	    }
+   661
+   662	    setLoading(true);
+   663	    try {
+   664	      // Use the new Professional Exporter
+   665	      // This will be created in plan step 4, but we'll link it now assuming it will exist
+   666	      // If it doesn't exist yet, we'll need to fallback or stub it.
+   667	      // For now, let's keep the old one but we will replace this block later in Step 4.
+   668	      // Or better, let's stub the import here and implement it later.
+   669	      // Actually, I should use the old one for now to avoid compilation errors until Step 4.
+   670
+   671	      // Load mapping (still needed for fallback, but comprehensive filling will be used)
+   672	      const mappingResponse = await fetch('/mapping.template.json');
+   673	      let mapping = { templateVersion: 'v1', workbooks: {} };
+   674	      if (mappingResponse.ok) {
+   675	        mapping = await mappingResponse.json();
+   676	      }
+   677
+   678	      // Import browser-compatible exporter
+   679	      const { exportScenariosBrowser, downloadWorkbook } = await import('./src/excel/professionalExporter.js');
+   680
+   681	      // Export using comprehensive filling (fills ALL cells with data or "-")
+   682	      const workbook = await exportScenariosBrowser(
+   683	        scenarios,
+   684	        business,
+   685	        '/templates/', // Template base URL (templates should be in public folder)
+   686	        mapping,
+   687	        business.projectionHorizon * 12, // Total months
+   688	        true // Use comprehensive filling
+   689	      );
+   690
+   691	      // Download the workbook
+   692	      await downloadWorkbook(workbook, `${business.name}_CONTA_Report.xlsx`);
+   693	    } catch (error: any) {
+   694	      console.error('Error exporting Excel:', error);
+   695	      alert(`Errore nell'export Excel: ${error.message || 'Errore sconosciuto'}`);
+   696	    } finally {
+   697	      setLoading(false);
+   698	    }
+   699	  };
+   700
+   701	  const renderStep = () => {
+   702	    const isScenarioStep = step > 0 && step < 6;
+   703
+   704	    const content = (
+   705	      <div className="space-y-10">
+   706	        {isScenarioStep && (
+   707	          <div className="bg-conta-sand/40 border border-conta-gold-light/20 p-6 rounded-[2rem] shadow-sm">
+   708	            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+   709	              <div className="flex items-center space-x-3">
+   710	                <Layers className="text-conta-coffee" size={20} />
+   711	                <h3 className="font-black text-conta-coffee uppercase tracking-tighter text-sm">Gestione Scenari</h3>
+   712	              </div>
+   713	              <button
+   714	                onClick={addNewScenario}
+   715	                className="flex items-center space-x-2 text-xs font-bold bg-white border border-conta-gold-light text-conta-coffee px-4 py-2 rounded-xl hover:bg-conta-sand transition-all shadow-sm"
+   716	              >
+   717	                <Plus size={14} /> <span>Nuovo Scenario</span>
+   718	              </button>
+   719	            </div>
+   720	            <div className="flex flex-wrap gap-2">
+   721	              {Object.entries(scenarios).map(([id, s]) => (
+   722	                <div
+   723	                  key={id}
+   724	                  className={`group relative flex items-center p-1 rounded-2xl transition-all border-2 ${activeScenarioId === id ? 'bg-conta-coffee border-conta-coffee shadow-xl shadow-conta-coffee/20' : 'bg-white border-stone-100 hover:border-conta-gold'}`}
+   725	                >
+   726	                  <button
+   727	                    onClick={() => setActiveScenarioId(id)}
+   728	                    className={`px-4 py-2 text-xs font-black tracking-tight ${activeScenarioId === id ? 'text-conta-cream' : 'text-stone-400'}`}
+   729	                  >
+   730	                    {s.name}
+   731	                  </button>
+   732	                  <div className={`flex items-center pr-2 ${activeScenarioId === id ? 'text-conta-cream/80' : 'text-stone-300'} opacity-0 group-hover:opacity-100 transition-opacity`}>
+   733	                    <button onClick={() => {
+   734	                        const newName = prompt("Rinomina scenario:", s.name);
+   735	                        if(newName) renameScenario(id, newName);
+   736	                      }} className="p-1 hover:bg-white/10 rounded-lg"><Edit3 size={12}/></button>
+   737	                    <button onClick={() => duplicateScenario(id)} className="p-1 hover:bg-white/10 rounded-lg"><Copy size={12}/></button>
+   738	                    {Object.keys(scenarios).length > 1 && (
+   739	                      <button onClick={() => removeScenario(id)} className="p-1 hover:bg-red-400 rounded-lg"><X size={12}/></button>
+   740	                    )}
+   741	                  </div>
+   742	                </div>
+   743	              ))}
+   744	            </div>
+   745	          </div>
+   746	        )}
+   747
+   748	        {step === 0 && (
+   749	          <div className="animate-fade-in space-y-8">
+   750	            <SectionHeader icon={Building2} title="Identità Aziendale & Impostazioni Contabili" description="Dati di base e frame legale/contabile per tutti i calcoli." />
+   751	            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+   752	              <InputGroup label="Nome del Progetto/Azienda">
+   753	                <input className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none transition-all text-conta-coffee font-medium"
+   754	                  value={business.name}
+   755	                  onChange={e => setBusiness({...business, name: e.target.value})}
+   756	                />
+   757	              </InputGroup>
+   758	              <InputGroup label="Modello Operativo">
+   759	                <select className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none text-conta-coffee font-medium"
+   760	                  value={business.businessModel}
+   761	                  onChange={e => setBusiness({...business, businessModel: e.target.value})}>
+   762	                  {BUSINESS_MODELS.map(m => <option key={m}>{m}</option>)}
+   763	                </select>
+   764	              </InputGroup>
+   765	              <InputGroup label="Forma Giuridica">
+   766	                <select className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none text-conta-coffee font-medium"
+   767	                  value={business.legalForm}
+   768	                  onChange={e => setBusiness({...business, legalForm: e.target.value})}>
+   769	                  {LEGAL_FORMS.map(f => <option key={f}>{f}</option>)}
+   770	                </select>
+   771	              </InputGroup>
+   772	              <InputGroup label="Regione">
+   773	                <select className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none text-conta-coffee font-medium"
+   774	                  value={business.region}
+   775	                  onChange={e => setBusiness({...business, region: e.target.value})}>
+   776	                  {REGIONS.map(r => <option key={r}>{r}</option>)}
+   777	                </select>
+   778	              </InputGroup>
+   779	              <InputGroup label="Anno di Inizio">
+   780	                <input type="number" className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none transition-all text-conta-coffee font-medium"
+   781	                  value={business.startYear}
+   782	                  onChange={e => setBusiness({...business, startYear: Number(e.target.value)})}
+   783	                />
+   784	              </InputGroup>
+   785	              <InputGroup label="Mese di Inizio">
+   786	                <select className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none text-conta-coffee font-medium"
+   787	                  value={business.startMonth}
+   788	                  onChange={e => setBusiness({...business, startMonth: Number(e.target.value)})}>
+   789	                  {Array.from({length: 12}, (_, i) => i + 1).map(m => <option key={m} value={m}>{m}</option>)}
+   790	                </select>
+   791	              </InputGroup>
+   792	              <InputGroup label="Orizzonte Proiezione (anni)">
+   793	                <select className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none text-conta-coffee font-medium"
+   794	                  value={business.projectionHorizon}
+   795	                  onChange={e => setBusiness({...business, projectionHorizon: Number(e.target.value)})}>
+   796	                  <option value={3}>3 anni</option>
+   797	                  <option value={5}>5 anni</option>
+   798	                </select>
+   799	              </InputGroup>
+   800	              <InputGroup label="Valuta">
+   801	                <input className="w-full p-3.5 bg-white border border-stone-200 rounded-xl outline-none text-stone-400 bg-stone-50"
+   802	                  value={business.currency}
+   803	                  readOnly
+   804	                />
+   805	              </InputGroup>
+   806	              <InputGroup label="Partita IVA Registrata">
+   807	                <select className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none text-conta-coffee font-medium"
+   808	                  value={business.vatStatus ? 'yes' : 'no'}
+   809	                  onChange={e => setBusiness({...business, vatStatus: e.target.value === 'yes'})}>
+   810	                  <option value="yes">Sì</option>
+   811	                  <option value="no">No</option>
+   812	                </select>
+   813	              </InputGroup>
+   814	              <InputGroup label="Regime Fiscale">
+   815	                <select className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none text-conta-coffee font-medium"
+   816	                  value={business.regime}
+   817	                  onChange={e => setBusiness({...business, regime: e.target.value})}>
+   818	                  <option value="Ordinario">Ordinario</option>
+   819	                  <option value="Forfettario">Forfettario</option>
+   820	                </select>
+   821	              </InputGroup>
+   822	              <InputGroup label="Codice ATECO (consigliato)">
+   823	                <input className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none transition-all text-conta-coffee font-medium"
+   824	                  placeholder="es. 62.01.00"
+   825	                  value={business.atecoCode || ''}
+   826	                  onChange={e => setBusiness({...business, atecoCode: e.target.value})}
+   827	                />
+   828	              </InputGroup>
+   829	              <InputGroup label="Liquidità Iniziale (€)">
+   830	                <input type="number" className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none transition-all text-conta-coffee font-medium"
+   831	                  value={business.initialCash}
+   832	                  onChange={e => setBusiness({...business, initialCash: Number(e.target.value)})}
+   833	                />
+   834	              </InputGroup>
+   835	              <InputGroup label="Frequenza Liquidazione IVA">
+   836	                <select className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none text-conta-coffee font-medium"
+   837	                  value={business.vatSettlementFrequency}
+   838	                  onChange={e => setBusiness({...business, vatSettlementFrequency: e.target.value as 'monthly' | 'quarterly'})}>
+   839	                  <option value="monthly">Mensile</option>
+   840	                  <option value="quarterly">Trimestrale</option>
+   841	                </select>
+   842	              </InputGroup>
+   843	            </div>
+   844	          </div>
+   845	        )}
+   846
+   847	        {step === 1 && (
+   848	          <div className="animate-fade-in space-y-8">
+   849	            <SectionHeader icon={Layers} title="Setup Scenari" description="Definisci scenari base e varianti per il confronto." />
+   850	            <div className="space-y-6">
+   851	              <div className="p-6 bg-conta-sand/40 rounded-2xl border border-conta-gold-light/30">
+   852	                <p className="text-xs text-conta-coffee font-bold mb-4 uppercase tracking-widest">Scenari Configurati:</p>
+   853	                <div className="space-y-3">
+   854	                  {Object.entries(scenarios).map(([id, s]) => (
+   855	                    <div key={id} className="flex items-center justify-between p-4 bg-white rounded-xl shadow-sm border border-stone-100">
+   856	                      <div className="flex items-center space-x-3">
+   857	                        <input
+   858	                          type="radio"
+   859	                          checked={activeScenarioId === id}
+   860	                          onChange={() => setActiveScenarioId(id)}
+   861	                          className="w-4 h-4 text-conta-gold accent-conta-coffee"
+   862	                        />
+   863	                        <span className="font-bold text-conta-coffee">{s.name}</span>
+   864	                      </div>
+   865	                      <div className="flex items-center space-x-2">
+   866	                        <button
+   867	                          onClick={() => {
+   868	                            const newId = `s${Date.now()}`;
+   869	                            setScenarios(prev => ({
+   870	                              ...prev,
+   871	                              [newId]: { ...s, name: `${s.name} (Copia)` }
+   872	                            }));
+   873	                            setActiveScenarioId(newId);
+   874	                          }}
+   875	                          className="p-2 text-conta-gold hover:bg-conta-sand rounded-lg transition-colors"
+   876	                          title="Duplica scenario"
+   877	                        >
+   878	                          <Copy size={16} />
+   879	                        </button>
+   880	                        {Object.keys(scenarios).length > 1 && (
+   881	                          <button
+   882	                            onClick={() => {
+   883	                              const newScenarios = { ...scenarios };
+   884	                              delete newScenarios[id];
+   885	                              setScenarios(newScenarios);
+   886	                              setActiveScenarioId(Object.keys(newScenarios)[0]);
+   887	                            }}
+   888	                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+   889	                            title="Elimina scenario"
+   890	                          >
+   891	                            <Trash2 size={16} />
+   892	                          </button>
+   893	                        )}
+   894	                      </div>
+   895	                    </div>
+   896	                  ))}
+   897	                </div>
+   898	              </div>
+   899	              <button
+   900	                onClick={() => {
+   901	                  const newId = `s${Date.now()}`;
+   902	                  setScenarios(prev => ({
+   903	                    ...prev,
+   904	                    [newId]: {
+   905	                      name: `Scenario ${Object.keys(prev).length + 1}`,
+   906	                      revenueStreams: [],
+   907	                      costs: [],
+   908	                      purchases: [],
+   909	                      personnel: [],
+   910	                      capex: []
+   911	                    }
+   912	                  }));
+   913	                  setActiveScenarioId(newId);
+   914	                }}
+   915	                className="w-full py-4 border-2 border-dashed border-stone-200 rounded-2xl text-stone-400 hover:border-conta-gold hover:text-conta-gold transition-all font-bold uppercase tracking-widest text-xs flex items-center justify-center space-x-2"
+   916	              >
+   917	                <Plus size={18} /> <span>Crea Nuovo Scenario</span>
+   918	              </button>
+   919	            </div>
+   920	          </div>
+   921	        )}
+   922
+   923	        {/* ... Steps 2-10 are mostly input fields, I will update their styles in the loop ... */}
+   924	        {[2,3,4,5,6].includes(step) && (
+   925	             <div className="animate-fade-in space-y-8">
+   926	                {step === 2 && <SectionHeader icon={TrendingUp} title="Configurazione Ricavi" color="green" description="Definisci come l'azienda genera valore." />}
+   927	                {step === 3 && <SectionHeader icon={Wallet} title="Acquisti & Variabili" color="purple" description="Costi diretti, logistica e forniture." />}
+   928	                {step === 4 && <SectionHeader icon={ClipboardCheck} title="Costi Fissi" color="orange" description="Spese operative ricorrenti o una tantum." />}
+   929	                {step === 5 && <SectionHeader icon={Users} title="Personale & HR" color="pink" description="Assunzioni e costi del lavoro." />}
+   930	                {step === 6 && <SectionHeader icon={Briefcase} title="CAPEX & Ammortamenti" color="indigo" description="Asset pluriennali con coefficienti ufficiali italiani." />}
+   931
+   932	                {/* Render Logic for List Items (Generic for simplicity in this rewrite) */}
+   933	                {step === 2 && currentScenario.revenueStreams.map((rs, idx) => (
+   934	                    <div key={rs.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
+   935	                        <button onClick={() => updateCurrentScenario({revenueStreams: currentScenario.revenueStreams.filter(r => r.id !== rs.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
+   936	                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+   937	                            <InputGroup label="Nome Stream"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.name} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
+   938	                            <InputGroup label="Prezzo/ARPU (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.basePrice} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], basePrice: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
+   939	                            <InputGroup label="Crescita (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.growthRate} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], growthRate: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
+   940	                        </div>
+   941	                        <PaymentTermsInput terms={rs.paymentTerms} onChange={t => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], paymentTerms: t }; updateCurrentScenario({revenueStreams: n})}} />
+   942	                    </div>
+   943	                ))}
+   944
+   945	                {step === 3 && currentScenario.purchases.map((p, idx) => (
+   946	                    <div key={p.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
+   947	                         <button onClick={() => updateCurrentScenario({purchases: currentScenario.purchases.filter(item => item.id !== p.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
+   948	                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+   949	                            <InputGroup label="Voce di Spesa"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.name} onChange={e => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({purchases: n})}} /></InputGroup>
+   950	                            <InputGroup label="Importo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.amount} onChange={e => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], amount: Number(e.target.value) }; updateCurrentScenario({purchases: n})}} /></InputGroup>
+   951	                            <InputGroup label="Frequenza">
+   952	                                <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.frequency} onChange={e => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], frequency: e.target.value as any }; updateCurrentScenario({purchases: n})}}>
+   953	                                <option value="monthly">Mensile</option>
+   954	                                <option value="one-time">Singola Occorrenza</option>
+   955	                                </select>
+   956	                            </InputGroup>
+   957	                            {p.frequency === 'one-time' && (
+   958	                                <InputGroup label="Mese (1-12)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.occurrenceMonth || 1} onChange={e => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], occurrenceMonth: Number(e.target.value) }; updateCurrentScenario({purchases: n})}} /></InputGroup>
+   959	                            )}
+   960	                        </div>
+   961	                        <PaymentTermsInput terms={p.paymentTerms} onChange={t => {const n = [...currentScenario.purchases]; n[idx] = { ...n[idx], paymentTerms: t }; updateCurrentScenario({purchases: n})}} />
+   962	                    </div>
+   963	                ))}
+   964
+   965	                {step === 4 && currentScenario.costs.map((c, idx) => (
+   966	                    <div key={c.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
+   967	                         <button onClick={() => updateCurrentScenario({costs: currentScenario.costs.filter(item => item.id !== c.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
+   968	                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+   969	                            <InputGroup label="Descrizione"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.name} onChange={e => {const n = [...currentScenario.costs]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({costs: n})}} /></InputGroup>
+   970	                            <InputGroup label="Importo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.amount} onChange={e => {const n = [...currentScenario.costs]; n[idx] = { ...n[idx], amount: Number(e.target.value) }; updateCurrentScenario({costs: n})}} /></InputGroup>
+   971	                            <InputGroup label="Frequenza">
+   972	                                <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.frequency} onChange={e => {const n = [...currentScenario.costs]; n[idx] = { ...n[idx], frequency: e.target.value as any }; updateCurrentScenario({costs: n})}}>
+   973	                                <option value="monthly">Mensile</option>
+   974	                                <option value="one-time">Una Tantum</option>
+   975	                                </select>
+   976	                            </InputGroup>
+   977	                            {c.frequency === 'one-time' && (
+   978	                                <InputGroup label="Mese"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.occurrenceMonth || 1} onChange={e => {const n = [...currentScenario.costs]; n[idx] = { ...n[idx], occurrenceMonth: Number(e.target.value) }; updateCurrentScenario({costs: n})}} /></InputGroup>
+   979	                            )}
+   980	                        </div>
+   981	                    </div>
+   982	                ))}
+   983
+   984	                {step === 5 && currentScenario.personnel.map((p, idx) => (
+   985	                    <div key={p.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
+   986	                         <button onClick={() => updateCurrentScenario({personnel: currentScenario.personnel.filter(item => item.id !== p.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
+   987	                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+   988	                            <InputGroup label="Ruolo"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.role} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], role: e.target.value }; updateCurrentScenario({personnel: n})}} /></InputGroup>
+   989	                            <InputGroup label="RAL (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.salary} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], salary: Number(e.target.value) }; updateCurrentScenario({personnel: n})}} /></InputGroup>
+   990	                            <InputGroup label="Mese d'Inizio"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.startMonth} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], startMonth: Number(e.target.value) }; updateCurrentScenario({personnel: n})}} /></InputGroup>
+   991	                            <InputGroup label="Conteggio"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.count} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], count: Number(e.target.value) }; updateCurrentScenario({personnel: n})}} /></InputGroup>
+   992	                        </div>
+   993	                    </div>
+   994	                ))}
+   995
+   996	                {step === 6 && currentScenario.capex.map((c, idx) => (
+   997	                    <div key={c.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
+   998	                         <button onClick={() => updateCurrentScenario({capex: currentScenario.capex.filter(item => item.id !== c.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
+   999	                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+  1000	                            <InputGroup label="Nome Asset"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.name} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({capex: n})}} /></InputGroup>
+  1001	                            <InputGroup label="Categoria">
+  1002	                                <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(c as any).category || ''} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx] }; (n[idx] as any).category = e.target.value; updateCurrentScenario({capex: n})}}>
+  1003	                                <option value="">Seleziona...</option>
+  1004	                                <option value="Hardware">Hardware IT</option>
+  1005	                                <option value="Software">Software</option>
+  1006	                                <option value="Immobili">Immobili</option>
+  1007	                                <option value="Impianti e macchinari">Impianti e macchinari</option>
+  1008	                                <option value="Attrezzature">Attrezzature</option>
+  1009	                                <option value="Autoveicoli">Autoveicoli</option>
+  1010	                                <option value="Arredamenti">Arredamenti</option>
+  1011	                                </select>
+  1012	                            </InputGroup>
+  1013	                            <InputGroup label="Importo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.amount} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], amount: Number(e.target.value) }; updateCurrentScenario({capex: n})}} /></InputGroup>
+  1014	                            <InputGroup label="Mese Acquisto"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={c.purchaseMonth} onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], purchaseMonth: Number(e.target.value) }; updateCurrentScenario({capex: n})}} /></InputGroup>
+  1015	                            <InputGroup label="Vita Utile (anni)">
+  1016	                                <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none"
+  1017	                                value={c.usefulLife}
+  1018	                                onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], usefulLife: Number(e.target.value) }; updateCurrentScenario({capex: n})}}
+  1019	                                />
+  1020	                            </InputGroup>
+  1021	                            <InputGroup label="Tasso Ammortamento (%)">
+  1022	                                <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none"
+  1023	                                value={c.depreciationRate || ''}
+  1024	                                placeholder="Auto da coefficiente"
+  1025	                                onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...n[idx], depreciationRate: Number(e.target.value) || undefined }; updateCurrentScenario({capex: n})}}
+  1026	                                />
+  1027	                            </InputGroup>
+  1028	                        </div>
+  1029	                        <div className="text-xs text-conta-coffee-light font-medium flex items-center space-x-2">
+  1030	                           <Info size={12}/> <span>Il tasso di ammortamento verrà calcolato automaticamente dal coefficiente ufficiale se non specificato.</span>
+  1031	                        </div>
+  1032	                    </div>
+  1033	                ))}
+  1034
+  1035	                <button onClick={() => {
+  1036	                    if (step===2) updateCurrentScenario({revenueStreams: [...currentScenario.revenueStreams, { id: Date.now().toString(), name: 'Nuovo Servizio', type: 'Sales', basePrice: 0, growthRate: 0, churnRate: 0, vatRate: 22, paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 } }]});
+  1037	                    if (step===3) updateCurrentScenario({purchases: [...currentScenario.purchases, { id: Date.now().toString(), name: 'Nuovo Acquisto', amount: 0, type: 'purchase', frequency: 'monthly', category: 'COGS', vatRate: 22, paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 } }]});
+  1038	                    if (step===4) updateCurrentScenario({costs: [...currentScenario.costs, { id: Date.now().toString(), name: 'Nuovo Costo Fisso', amount: 0, type: 'fixed', frequency: 'monthly', category: 'Admin', vatRate: 22, paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 } }]});
+  1039	                    if (step===5) updateCurrentScenario({personnel: [...currentScenario.personnel, { id: Date.now().toString(), role: 'Nuova Risorsa', salary: 30000, count: 1, startMonth: 1, has14th: false, inpsRate: 24, tfrRate: 7.41 }]});
+  1040	                    if (step===6) updateCurrentScenario({capex: [...currentScenario.capex, { id: Date.now().toString(), name: 'Nuovo Asset', amount: 0, usefulLife: 5, depreciationRate: undefined, purchaseMonth: 1 }]});
+  1041	                }} className="w-full py-6 border-2 border-dashed border-stone-200 rounded-[2rem] text-stone-400 hover:border-conta-gold hover:text-conta-gold transition-all font-bold uppercase tracking-widest text-xs flex items-center justify-center space-x-2">
+  1042	                    <Plus size={18} /> <span>Aggiungi Voce</span>
+  1043	                </button>
+  1044	             </div>
+  1045	        )}
+  1046
+  1047	        {step === 7 && (
+  1048	          <div className="animate-fade-in space-y-8">
+  1049	            <SectionHeader icon={RefreshCw} title="Capitale Circolante" color="teal" description="Gestione crediti, debiti, inventario e IVA." />
+  1050	            {/* Same logic but updated colors */}
+  1051	            <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
+  1052	              <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Crediti Clienti (AR)</h3>
+  1053	              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+  1054	                 {/* Reusing existing logic but I'll skip detailed rewriting for brevity as it follows the same pattern.
+  1055	                     I will assume the InputGroup and styles defined above propagate. */}
+  1056	                <InputGroup label="Pagamento Immediato (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={currentScenario.revenueStreams[0]?.paymentTerms?.p0 || 0} onChange={e => {const updated = currentScenario.revenueStreams.map(rs => ({...rs, paymentTerms: { ...rs.paymentTerms, p0: Number(e.target.value) }})); updateCurrentScenario({ revenueStreams: updated });}} /></InputGroup>
+  1057	                <InputGroup label="30 giorni (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={currentScenario.revenueStreams[0]?.paymentTerms?.p30 || 0} onChange={e => {const updated = currentScenario.revenueStreams.map(rs => ({...rs, paymentTerms: { ...rs.paymentTerms, p30: Number(e.target.value) }})); updateCurrentScenario({ revenueStreams: updated });}} /></InputGroup>
+  1058	                <InputGroup label="60 giorni (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={currentScenario.revenueStreams[0]?.paymentTerms?.p60 || 0} onChange={e => {const updated = currentScenario.revenueStreams.map(rs => ({...rs, paymentTerms: { ...rs.paymentTerms, p60: Number(e.target.value) }})); updateCurrentScenario({ revenueStreams: updated });}} /></InputGroup>
+  1059	                <InputGroup label="90 giorni (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={currentScenario.revenueStreams[0]?.paymentTerms?.p90 || 0} onChange={e => {const updated = currentScenario.revenueStreams.map(rs => ({...rs, paymentTerms: { ...rs.paymentTerms, p90: Number(e.target.value) }})); updateCurrentScenario({ revenueStreams: updated });}} /></InputGroup>
+  1060	              </div>
+  1061	            </div>
+  1062	             <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
+  1063	              <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Debiti Fornitori (AP)</h3>
+  1064	               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+  1065	                 <InputGroup label="Pagamento Immediato (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={currentScenario.purchases[0]?.paymentTerms?.p0 || 0} onChange={e => {const updated = currentScenario.purchases.map(p => ({...p, paymentTerms: { ...p.paymentTerms, p0: Number(e.target.value) }})); updateCurrentScenario({ purchases: updated });}} /></InputGroup>
+  1066	                 <InputGroup label="30 giorni (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={currentScenario.purchases[0]?.paymentTerms?.p30 || 0} onChange={e => {const updated = currentScenario.purchases.map(p => ({...p, paymentTerms: { ...p.paymentTerms, p30: Number(e.target.value) }})); updateCurrentScenario({ purchases: updated });}} /></InputGroup>
+  1067	                 <InputGroup label="60 giorni (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={currentScenario.purchases[0]?.paymentTerms?.p60 || 0} onChange={e => {const updated = currentScenario.purchases.map(p => ({...p, paymentTerms: { ...p.paymentTerms, p60: Number(e.target.value) }})); updateCurrentScenario({ purchases: updated });}} /></InputGroup>
+  1068	                 <InputGroup label="90 giorni (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={currentScenario.purchases[0]?.paymentTerms?.p90 || 0} onChange={e => {const updated = currentScenario.purchases.map(p => ({...p, paymentTerms: { ...p.paymentTerms, p90: Number(e.target.value) }})); updateCurrentScenario({ purchases: updated });}} /></InputGroup>
+  1069	               </div>
+  1070	            </div>
+  1071	             <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
+  1072	              <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Inventario</h3>
+  1073	              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  1074	                <InputGroup label="Giorni di Inventario (DIO)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).inventoryDays || 0} onChange={e => setBusiness({ ...business, inventoryDays: Number(e.target.value) } as any)} /></InputGroup>
+  1075	                <InputGroup label="% su COGS"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).inventoryPercentOfCOGS || 0} onChange={e => setBusiness({ ...business, inventoryPercentOfCOGS: Number(e.target.value) } as any)} /></InputGroup>
+  1076	              </div>
+  1077	            </div>
+  1078	          </div>
+  1079	        )}
+  1080
+  1081	        {step === 8 && (
+  1082	          <div className="animate-fade-in space-y-8">
+  1083	            <SectionHeader icon={DollarSign} title="Finanziamenti & Equity" color="amber" description="Capitale sociale, prestiti e contributi." />
+  1084	            <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
+  1085	              <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Capitale Sociale</h3>
+  1086	              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+  1087	                <InputGroup label="Capitale Iniziale (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={business.initialCash || 0} onChange={e => setBusiness({ ...business, initialCash: Number(e.target.value) })} /></InputGroup>
+  1088	                <InputGroup label="Capitale Sociale (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).shareCapital || 0} onChange={e => setBusiness({ ...business, shareCapital: Number(e.target.value) } as any)} /></InputGroup>
+  1089	                <InputGroup label="Sovrapprezzo (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).sharePremium || 0} onChange={e => setBusiness({ ...business, sharePremium: Number(e.target.value) } as any)} /></InputGroup>
+  1090	              </div>
+  1091	            </div>
+  1092	            <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
+  1093	              <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Prestiti</h3>
+  1094	              <div className="text-sm text-stone-500 mb-4 font-medium">💡 I prestiti verranno gestiti automaticamente nel calcolo del cashflow.</div>
+  1095	            </div>
+  1096	             <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
+  1097	              <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Contributi & Grant</h3>
+  1098	              <div className="text-sm text-stone-500 mb-4 font-medium">💡 I contributi pubblici possono essere aggiunti come voci straordinarie.</div>
+  1099	            </div>
+  1100	          </div>
+  1101	        )}
+  1102
+  1103	        {step === 9 && (
+  1104	          <div className="animate-fade-in space-y-8">
+  1105	            <SectionHeader icon={Receipt} title="Tasse & Voci Statutarie" color="red" description="IRES, IRAP e altre imposte." />
+  1106	            <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
+  1107	              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  1108	                <InputGroup label="IRES (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).iresRate || 24} onChange={e => setBusiness({ ...business, iresRate: Number(e.target.value) } as any)} placeholder="24" /></InputGroup>
+  1109	                <InputGroup label="IRAP (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).irapRate || 3.9} onChange={e => setBusiness({ ...business, irapRate: Number(e.target.value) } as any)} placeholder="3.9" /></InputGroup>
+  1110	              </div>
+  1111	              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  1112	                <InputGroup label="Perdite in Compensazione">
+  1113	                  <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).lossCarryForward ? 'yes' : 'no'} onChange={e => setBusiness({ ...business, lossCarryForward: e.target.value === 'yes' } as any)}>
+  1114	                    <option value="yes">Sì</option>
+  1115	                    <option value="no">No</option>
+  1116	                  </select>
+  1117	                </InputGroup>
+  1118	                <InputGroup label="Timing Pagamento">
+  1119	                  <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).taxPaymentTiming || 'annual-settlement'} onChange={e => setBusiness({ ...business, taxPaymentTiming: e.target.value } as any)}>
+  1120	                    <option value="monthly-accrual">Accantonamento Mensile</option>
+  1121	                    <option value="annual-settlement">Regolamento Annuale</option>
+  1122	                  </select>
+  1123	                </InputGroup>
+  1124	              </div>
+  1125	            </div>
+  1126	          </div>
+  1127	        )}
+  1128
+  1129	        {step === 10 && (
+  1130	          <div className="animate-fade-in space-y-8">
+  1131	            <SectionHeader icon={FileText} title="Riclassificazione & Mapping" color="slate" description="Configurazione per l'export Excel." />
+  1132	            <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
+  1133	              <div className="text-sm text-stone-600 space-y-4 font-medium leading-relaxed">
+  1134	                <p>Il sistema genererà un report professionale completo.</p>
+  1135	                <div className="bg-conta-sand p-4 rounded-xl border border-conta-gold-light/30">
+  1136	                  <p className="text-xs font-bold text-conta-coffee uppercase tracking-wider mb-2">📋 Output Generati:</p>
+  1137	                  <ul className="text-xs text-conta-coffee-light space-y-1 list-disc list-inside">
+  1138	                    <li>Executive Summary & Advisor Report</li>
+  1139	                    <li>Conto Economico Mensile/Annuale</li>
+  1140	                    <li>Stato Patrimoniale</li>
+  1141	                    <li>Cash Flow Analysis</li>
+  1142	                  </ul>
+  1143	                </div>
+  1144	              </div>
+  1145	            </div>
+  1146	          </div>
+  1147	        )}
+  1148
+  1149	        {step === 11 && (
+  1150	          <div className="animate-fade-in space-y-10">
+  1151	            <SectionHeader icon={Landmark} title="Revisione Finale" description="Verifica i dati prima di generare il report." />
+  1152	            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+  1153	              {Object.entries(scenarios).map(([id, s]) => (
+  1154	                <div key={id} className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta">
+  1155	                  <div className="flex items-center space-x-2 mb-4">
+  1156	                    <Layers size={16} className="text-conta-gold"/>
+  1157	                    <h4 className="font-black text-conta-coffee uppercase text-xs tracking-wider">{s.name}</h4>
+  1158	                  </div>
+  1159	                  <div className="space-y-2">
+  1160	                    <div className="flex justify-between text-xs font-bold text-stone-400"><span>Entrate:</span> <span className="text-conta-coffee">{s.revenueStreams.length} voci</span></div>
+  1161	                    <div className="flex justify-between text-xs font-bold text-stone-400"><span>Costi:</span> <span className="text-conta-coffee">{s.costs.length + s.purchases.length} voci</span></div>
+  1162	                    <div className="flex justify-between text-xs font-bold text-stone-400"><span>Team:</span> <span className="text-conta-coffee">{s.personnel.reduce((acc, p) => acc + p.count, 0)} pax</span></div>
+  1163	                  </div>
+  1164	                </div>
+  1165	              ))}
+  1166	            </div>
+  1167	          </div>
+  1168	        )}
+  1169
+  1170	        {step === 12 && output && (
+  1171	            <div className="animate-fade-in">
+  1172	                 {/* Excel Download Floating Button for Report View */}
+  1173	                 <div className="flex justify-end mb-8 print:hidden">
+  1174	                    <button onClick={downloadXLSX} className="px-6 py-3 bg-white text-conta-coffee border border-conta-coffee/10 font-black text-xs uppercase tracking-widest rounded-xl flex items-center space-x-3 shadow-sm hover:bg-stone-50 transition-all">
+  1175	                        <FileSpreadsheet size={16} /> <span>Scarica Excel</span>
+  1176	                    </button>
+  1177	                 </div>
+  1178
+  1179	                 <ReportView business={business} scenarios={scenarios} output={output} />
+  1180	            </div>
+  1181	        )}
+  1182	      </div>
+  1183	    );
+  1184
+  1185	    // Layout Wrapper with Advisor
+  1186	    return (
+  1187	        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+  1188	            <div className={`lg:col-span-2 ${step === 12 ? 'lg:col-span-3' : ''}`}>
+  1189	                {content}
+  1190	            </div>
+  1191	            {step < 12 && (
+  1192	                <div className="hidden lg:block lg:col-span-1">
+  1193	                    <StepAdvisor step={step} business={business} scenario={currentScenario} />
+  1194	                </div>
+  1195	            )}
+  1196	        </div>
+  1197	    )
+  1198	  };
+  1199
+  1200	  return (
+  1201	    <div className="min-h-screen bg-conta-cream text-conta-coffee selection:bg-conta-gold/30 font-sans">
+  1202	      <nav className="border-b border-conta-gold/10 bg-white/80 backdrop-blur-2xl sticky top-0 z-50">
+  1203	        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+  1204	          <div className="flex items-center space-x-4 cursor-pointer" onClick={() => { setShowDashboard(false); setStep(0); }}>
+  1205	             <img src="/logo-full.png" className="h-10 w-auto object-contain" alt="Contabile Logo" />
+  1206	          </div>
+  1207	          <div className="flex items-center space-x-6">
+  1208	            {!authLoading && user ? (
+  1209	                <>
+  1210	                    <button onClick={() => setShowDashboard(true)} className="text-[10px] font-black text-stone-400 uppercase tracking-widest hover:text-conta-gold transition-colors">
+  1211	                        Dashboard
+  1212	                    </button>
+  1213	                    <div className="h-4 w-px bg-stone-200"></div>
+  1214	                    <div className="flex items-center space-x-3">
+  1215	                        <div className="text-right hidden md:block">
+  1216	                            <p className="text-[10px] font-black text-conta-coffee uppercase tracking-wider">{user.name}</p>
+  1217	                            <p className="text-[9px] font-bold text-conta-gold uppercase tracking-wider">{user.credits} Crediti</p>
+  1218	                        </div>
+  1219	                        <img src={user.photoURL} className="w-8 h-8 rounded-full border border-stone-200" alt="Avatar" />
+  1220	                        <button onClick={logout} className="p-2 hover:bg-red-50 text-stone-300 hover:text-red-400 rounded-full transition-colors"><LogOut size={14}/></button>
+  1221	                    </div>
+  1222	                </>
+  1223	            ) : (
+  1224	                <button onClick={login} className="px-5 py-2 bg-conta-coffee text-conta-cream rounded-full text-[10px] font-black uppercase tracking-widest flex items-center space-x-2 hover:bg-conta-coffee-light transition-all shadow-lg">
+  1225	                    <UserIcon size={14} /> <span>Accedi con Google</span>
+  1226	                </button>
+  1227	            )}
+  1228	          </div>
+  1229	        </div>
+  1230	      </nav>
+  1231
+  1232	      <main className="max-w-7xl mx-auto px-6 py-16">
+  1233	        {!user && !authLoading ? (
+  1234	            <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-8 animate-fade-in">
+  1235	                <div className="w-24 h-24 bg-conta-gold/10 rounded-3xl flex items-center justify-center mb-4 shadow-lg shadow-conta-gold/20">
+  1236	                    <img src="/logo-bull-alone.png" className="w-12 h-12 object-contain brightness-0 invert" alt="Logo" />
+  1237	                </div>
+  1238	                <h1 className="text-5xl font-black text-conta-coffee tracking-tighter max-w-2xl">
+  1239	                    Benvenuto in <span className="text-conta-gold">Contabile Advisor</span>
+  1240	                </h1>
+  1241	                <p className="text-xl text-stone-500 font-medium max-w-lg leading-relaxed">
+  1242	                    La piattaforma intelligente per la pianificazione finanziaria e strategica della tua startup.
+  1243	                </p>
+  1244	                <div className="flex flex-col sm:flex-row items-center gap-4 mt-8">
+  1245	                    <button onClick={login} className="px-10 py-4 bg-conta-coffee text-conta-cream rounded-full font-black uppercase text-xs tracking-[0.2em] flex items-center space-x-3 shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
+  1246	                        <UserIcon size={18} /> <span>Accedi per Iniziare</span>
+  1247	                    </button>
+  1248	                    <a href="#" className="px-10 py-4 bg-white border-2 border-stone-100 text-conta-coffee rounded-full font-black uppercase text-xs tracking-[0.2em] hover:border-conta-gold hover:text-conta-gold transition-all duration-300">
+  1249	                        Scopri di più
+  1250	                    </a>
+  1251	                </div>
+  1252	            </div>
+  1253	        ) : showDashboard && user ? (
+  1254	            <div className="max-w-4xl mx-auto animate-fade-in">
+  1255	                <div className="flex justify-between items-center mb-8">
+  1256	                    <h1 className="text-3xl font-black text-conta-coffee uppercase tracking-tighter">I tuoi Progetti</h1>
+  1257	                    <button onClick={() => { setShowDashboard(false); setStep(0); }} className="px-6 py-3 bg-conta-gold text-conta-coffee rounded-xl font-bold uppercase text-xs tracking-widest flex items-center space-x-2 shadow-lg hover:bg-conta-gold-light transition-all">
+  1258	                        <Plus size={16}/> <span>Nuovo Progetto</span>
+  1259	                    </button>
+  1260	                </div>
+  1261	                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+  1262	                    {savedSimulations.length === 0 ? (
+  1263	                        <div className="col-span-2 p-12 text-center border-2 border-dashed border-stone-200 rounded-[2rem]">
+  1264	                            <p className="text-stone-400 font-bold mb-4">Nessuna simulazione salvata.</p>
+  1265	                        </div>
+  1266	                    ) : (
+  1267	                        savedSimulations.map(sim => (
+  1268	                            <div key={sim.id} className="bg-white p-6 rounded-[2rem] border border-stone-100 shadow-conta hover:shadow-xl transition-all cursor-pointer group relative" onClick={() => loadSimulation(sim)}>
+  1269	                                <div className="flex justify-between items-start mb-4">
+  1270	                                    <div className="p-3 bg-conta-sand rounded-xl"><Building2 size={20} className="text-conta-coffee"/></div>
+  1271	                                    <p className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">{new Date(sim.updatedAt).toLocaleDateString()}</p>
+  1272	                                </div>
+  1273	                                <h3 className="text-xl font-black text-conta-coffee mb-2 group-hover:text-conta-gold transition-colors">{sim.name}</h3>
+  1274	                                <p className="text-sm text-stone-500 line-clamp-2 mb-4">{sim.business.industry} • {sim.business.region}</p>
+  1275	                                <div className="flex items-center justify-between pt-4 border-t border-stone-50">
+  1276	                                    <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">{Object.keys(sim.scenarios).length} Scenari</span>
+  1277	                                    <button
+  1278	                                        onClick={(e) => { e.stopPropagation(); if(confirm('Eliminare?')) { StorageService.delete(user.id, sim.id); setSavedSimulations(prev => prev.filter(s => s.id !== sim.id)); } }}
+  1279	                                        className="p-2 hover:bg-red-50 text-stone-300 hover:text-red-400 rounded-lg transition-colors"
+  1280	                                    >
+  1281	                                        <Trash2 size={14}/>
+  1282	                                    </button>
+  1283	                                </div>
+  1284	                            </div>
+  1285	                        ))
+  1286	                    )}
+  1287	                </div>
+  1288	            </div>
+  1289	        ) : (
+  1290	        <>
+  1291	        {step < 12 && (
+  1292	          <div className="max-w-3xl mx-auto mb-16 text-center">
+  1293	            <h1 className="text-5xl md:text-6xl font-black text-conta-coffee mb-6 tracking-tighter leading-[0.95]">
+  1294	              Precisione Finanziaria. <br/><span className="text-conta-gold italic font-serif">Visione Strategica.</span>
+  1295	            </h1>
+  1296	            <p className="text-lg text-stone-500 font-medium max-w-xl mx-auto leading-relaxed">
+  1297	              La suite completa per la pianificazione economica e finanziaria della tua impresa.
+  1298	            </p>
+  1299	            <div className="mt-12"><StepIndicator current={step} total={steps.length} titles={steps} /></div>
+  1300	          </div>
+  1301	        )}
+  1302
+  1303	        <div className={`mx-auto transition-all duration-700 ${step === 12 ? 'w-full' : 'max-w-6xl'}`}>
+  1304	          {error && (
+  1305	            <div className="mb-12 p-6 bg-red-50 border-l-4 border-red-500 rounded-2xl text-red-700 flex items-center space-x-6 shadow-xl animate-shake">
+  1306	              <AlertTriangle size={32} />
+  1307	              <div className="flex flex-col">
+  1308	                <span className="font-black text-xs uppercase tracking-widest mb-1">Errore del Sistema</span>
+  1309	                <span className="font-bold text-sm">{error}</span>
+  1310	              </div>
+  1311	            </div>
+  1312	          )}
+  1313
+  1314	          <div className={step < 7 ? "bg-white p-12 md:p-16 rounded-[3rem] shadow-2xl shadow-conta-coffee/5 border border-white/50 relative overflow-hidden" : ""}>
+  1315	            {renderStep()}
+  1316	          </div>
+  1317
+  1318	          {step < 12 && (
+  1319	            <div className="flex justify-between items-center mt-20 mb-32 px-6">
+  1320	              <div className="flex items-center space-x-4">
+  1321	                  <button
+  1322	                    onClick={() => setStep(Math.max(0, step - 1))}
+  1323	                    disabled={step === 0 || loading}
+  1324	                    className="group flex items-center space-x-3 px-8 py-4 rounded-full border border-stone-200 text-stone-400 font-black uppercase text-[10px] tracking-widest hover:border-conta-coffee hover:text-conta-coffee transition-all disabled:opacity-20"
+  1325	                  >
+  1326	                    <ChevronLeft size={14} className="group-hover:-translate-x-1 transition-transform"/>
+  1327	                    <span>Indietro</span>
+  1328	                  </button>
+  1329	                  {user && (
+  1330	                      <button
+  1331	                        onClick={saveSimulation}
+  1332	                        className="group flex items-center space-x-2 px-6 py-4 rounded-full border border-stone-100 text-stone-400 font-black uppercase text-[10px] tracking-widest hover:bg-stone-50 hover:text-conta-coffee transition-all"
+  1333	                      >
+  1334	                        <Save size={14} />
+  1335	                        <span>Salva Bozza</span>
+  1336	                      </button>
+  1337	                  )}
+  1338	              </div>
+  1339
+  1340	              {step < steps.length - 1 ? (
+  1341	                <button
+  1342	                  onClick={() => setStep(step + 1)}
+  1343	                  className="group flex items-center space-x-3 px-10 py-4 rounded-full bg-conta-coffee text-conta-cream font-black uppercase text-[10px] tracking-widest hover:bg-conta-coffee-light transition-all shadow-xl shadow-conta-coffee/20"
+  1344	                >
+  1345	                  <span>Prosegui</span> <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform"/>
+  1346	                </button>
+  1347	              ) : (
+  1348	                <button
+  1349	                  onClick={generateModel}
+  1350	                  disabled={loading}
+  1351	                  className="px-12 py-5 rounded-full bg-conta-gold text-conta-coffee font-black uppercase text-xs tracking-[0.2em] flex items-center space-x-4 hover:bg-conta-gold-light transition-all shadow-xl shadow-conta-gold/30 disabled:opacity-50"
+  1352	                >
+  1353	                  {loading ? (
+  1354	                    <>
+  1355	                      <Loader2 className="animate-spin" size={24} />
+  1356	                      <span>Elaborazione...</span>
+  1357	                    </>
+  1358	                  ) : (
+  1359	                    <>
+  1360	                      <CheckCircle2 size={24} />
+  1361	                      <span>Genera Analisi</span>
+  1362	                    </>
+  1363	                  )}
+  1364	                </button>
+  1365	              )}
+  1366	            </div>
+  1367	          )}
+  1368	        </div>
+  1369	        </>
+  1370	        )}
+  1371	      </main>
+  1372
+  1373	      <footer className="text-center py-16 text-stone-300 font-bold text-[10px] uppercase tracking-[0.3em] border-t border-stone-100 mt-20">
+  1374	        &copy; {new Date().getFullYear()} Contabile S.r.l. — Milan, Italy
+  1375	      </footer>
+  1376	    </div>
+  1377	  );
+  1378	}
+  1379
+  1380	const root = createRoot(document.getElementById('root')!);
+  1381	root.render(<Root />);
