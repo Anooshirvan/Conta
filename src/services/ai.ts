@@ -11,7 +11,7 @@ let model: any = null;
 if (API_KEY) {
   try {
     genAI = new GoogleGenerativeAI(API_KEY);
-    model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    model = genAI.getGenerativeModel({ model: "gemini-1.5-flash-latest" });
   } catch (e) {
     console.error("Failed to initialize Google Generative AI:", e);
   }
