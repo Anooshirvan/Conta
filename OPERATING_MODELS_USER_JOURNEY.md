@@ -1,113 +1,220 @@
-# Operating Models User Journey
+# Operating Models User Journey - Detailed Blueprint
 
-This document outlines the detailed user journey for each of the 9 supported operating models in the Contabile Advisor application. The application consists of a 12-step wizard designed to capture the specific financial and operational nuances of different business types.
+This document provides a highly granular, step-by-step blueprint for the 9 supported operating models in the Contabile Advisor application. For each of the 12 steps, it details the specific data inputs required, the underlying logic/calculations, and the necessary UI elements (buttons, toggles, etc.) to accurately model the business.
 
-## The 12 Steps
+---
 
-1.  **Identità Aziendale & Impostazioni Contabili:** Basic company info, legal form, region, and macro settings.
+## The 12 Steps (Global Structure)
+
+1.  **Identità Aziendale & Impostazioni Contabili:** Core company metadata.
 2.  **Setup Scenari:** Scenario management (Base, Pessimistic, Optimistic).
-3.  **Configurazione Ricavi (Modello Entrate):** Revenue streams, pricing, growth, churn, and payment terms.
-4.  **Acquisti & Costi Variabili:** Direct costs (COGS), inventory purchases, and frequency.
-5.  **Costi Fissi Operativi:** OPEX, recurring overheads.
-6.  **Personale & Payroll:** HR planning, roles, RAL, and timing.
-7.  **CAPEX & Ammortamenti:** Capital expenditures, useful life, and depreciation rates.
-8.  **Capitale Circolante:** Working capital (AR, AP, Inventory days).
-9.  **Finanziamenti & Equity:** Capital injections, loans, and grants.
-10. **Tasse & Voci Statutarie:** Corporate tax rates (IRES, IRAP) and loss carry forward.
-11. **Riclassificazione & Mapping:** Review of expected outputs.
-12. **Revisione Finale:** Summary view before generating the financial model.
+3.  **Configurazione Ricavi (Modello Entrate):** Revenue streams, pricing, volume, and churn.
+4.  **Acquisti & Costi Variabili:** COGS, direct materials, shipping.
+5.  **Costi Fissi Operativi:** OPEX, rent, software, admin.
+6.  **Personale & Payroll:** Headcount, salaries (RAL), hiring timeline.
+7.  **CAPEX & Ammortamenti:** Asset purchases and depreciation schedules.
+8.  **Capitale Circolante:** Working capital (AR, AP, Inventory).
+9.  **Finanziamenti & Equity:** Capital, loans, grants.
+10. **Tasse & Voci Statutarie:** IRES, IRAP, provisions.
+11. **Riclassificazione & Mapping:** Output preview configuration.
+12. **Revisione Finale:** Summary and Excel Generation.
 
 ---
 
 ## 1. SaaS (Software as a Service)
 
-*   **Focus:** Recurring revenue, customer acquisition cost (CAC), churn, server/cloud costs, and high initial development costs (CAPEX or OPEX).
-*   **Step 1 (Identità):** High likelihood of "Startup Innovativa" or "SRL".
-*   **Step 3 (Ricavi):** Needs multiple recurring revenue streams (Tiers: Basic, Pro, Enterprise). Churn rate is critical. Payment terms are usually 100% immediate (Mese 0).
-*   **Step 4 (Acquisti/Variabili):** Server hosting (AWS/GCP), API usage, payment gateway fees (Stripe). Usually scales with users.
-*   **Step 5 (Costi Fissi):** Software subscriptions (GitHub, Jira, Slack), marketing/ads, legal/accounting.
-*   **Step 6 (Personale):** Heavy focus on Developers, QA, Product Managers, and Sales/Marketing.
-*   **Step 7 (CAPEX):** Laptops/equipment for staff. Capitalized software development costs (if applicable).
-*   **Step 8 (Circolante):** Very low AR (mostly prepaid), low AP, zero inventory.
+### Step 1: Identità
+*   **Data:** Legal Form (Startup Innovativa, SRL), Start Year, Initial Cash.
+*   **UI:** Dropdowns, text inputs.
+
+### Step 2: Scenari
+*   **Data:** Scenario Name.
+*   **UI:** "Nuovo Scenario", "Duplica", "Elimina" buttons. Active state indicators.
+
+### Step 3: Ricavi
+*   **Data (Per Tier):** Tier Name (e.g., Basic, Pro), MRR/Base Price (€), Monthly Growth Rate (%), Churn Rate (%).
+*   **Logic:** `Active Users(m) = Active Users(m-1) * (1 + Growth) - (Active Users(m-1) * Churn)`. `Revenue = Active Users * MRR`.
+*   **UI:** "Aggiungi Piano Abbonamento" button. Sliders for Churn and Growth. AI suggestion button for "Average SaaS Churn".
+
+### Step 4: Acquisti/Variabili
+*   **Data:** Server/Cloud Hosting (€), Payment Gateway Fees (%), API usage costs.
+*   **Logic:** Costs should ideally scale with `Active Users` from Step 3.
+*   **UI:** "Aggiungi Costo Variabile" button. Linkage dropdown to tie costs to a specific revenue tier.
+
+### Step 5: Costi Fissi
+*   **Data:** Marketing budget (fixed vs CAC-driven), office rent, software tools.
+*   **Logic:** Straight-line monthly expense.
+*   **UI:** "Aggiungi Costo Fisso" button. Recurring (Monthly/Annual) toggle.
+
+### Step 6: Personale
+*   **Data:** Developers, QA, Sales reps. RAL, Start Month, Count.
+*   **Logic:** Total Payroll = `(RAL / 12 * Count) + INPS + TFR`.
+*   **UI:** "Aggiungi Risorsa" button. AI suggestion for "Average Dev Salary Italy".
+
+### Step 7: CAPEX
+*   **Data:** Laptops, Capitalized Dev Costs (Spese R&D capitalizzate).
+*   **Logic:** Depreciation over 3-5 years.
+*   **UI:** "Aggiungi Asset" button. AI Analyze button for depreciation category.
+
+### Step 8: Capitale Circolante
+*   **Data:** Accounts Receivable (AR) = 0 days (prepaid). Accounts Payable (AP) = 30 days. Inventory = 0.
+*   **Logic:** Immediate cash inflow for revenue. Delayed cash outflow for AP.
+*   **UI:** Preset toggle "Applica standard SaaS" which auto-fills 0 AR, 0 Inventory.
+
+---
 
 ## 2. Ecommerce
 
-*   **Focus:** Inventory management, shipping, payment fees, marketing spend, and seasonality.
-*   **Step 1 (Identità):** "SRL" or "Ditta Individuale".
-*   **Step 3 (Ricavi):** Average Order Value (AOV) based streams or specific product categories. Payment is immediate.
-*   **Step 4 (Acquisti/Variabili):** Product purchasing (COGS), shipping/logistics, packaging, payment fees. High frequency.
-*   **Step 5 (Costi Fissi):** Platform fees (Shopify), warehouse rent, digital marketing agency, customer support tools.
-*   **Step 6 (Personale):** Warehouse staff, customer service, marketing specialists.
-*   **Step 7 (CAPEX):** Warehouse equipment, racking, specialized computers.
-*   **Step 8 (Circolante):** Critical. Inventory days (DIO) are high. AP (supplier terms) are key to cash flow. AR is usually zero (B2C) or low (B2B).
+### Step 3: Ricavi
+*   **Data:** Product Categories, Average Order Value (AOV, €), Number of Orders/month, Growth rate (%).
+*   **Logic:** `Revenue = AOV * Orders`. Seasonality multipliers (e.g., Q4 spike).
+*   **UI:** "Aggiungi Categoria Prodotto". Seasonality graph/sliders (months 1-12 multipliers).
+
+### Step 4: Acquisti/Variabili
+*   **Data:** COGS (% of Revenue or €/unit), Shipping (€/order), Packaging (€/order), Merchant Fees (%).
+*   **Logic:** `Total Variable Cost = (COGS% * Revenue) + (Shipping+Packaging) * Orders`.
+*   **UI:** Direct link to Revenue streams to calculate per-unit costs automatically.
+
+### Step 8: Capitale Circolante
+*   **Data:** Inventory Days (DIO, e.g., 60 days). AP (e.g., 60 days).
+*   **Logic:** Must calculate inventory purchases BEFORE sales happen. Negative cash flow impact up front. `Inventory Value = (COGS * DIO) / 365`.
+*   **UI:** "Giorni di Magazzino (DIO)" input. Critical warning if DIO > AP (cash gap).
+
+---
 
 ## 3. Servizi (Professional Services / Agency)
 
-*   **Focus:** Billable hours, utilization rate, personnel costs, and project-based revenue.
-*   **Step 1 (Identità):** "SRL", "SNC", or "Ditta Individuale".
-*   **Step 3 (Ricavi):** Retainers (recurring) or one-off projects. High AR (payment terms often 30, 60, or 90 days).
-*   **Step 4 (Acquisti/Variabili):** Freelancers/subcontractors, specific project expenses (travel).
-*   **Step 5 (Costi Fissi):** Office rent, utilities, software (Adobe, Figma, CRM), insurance.
-*   **Step 6 (Personale):** The largest expense. Consultants, designers, account managers. Need to plan capacity carefully.
-*   **Step 7 (CAPEX):** Office furniture, IT equipment.
-*   **Step 8 (Circolante):** High AR (client payment delays). Low AP. Zero inventory.
+### Step 3: Ricavi
+*   **Data:** Retainers (MRR), Project-based (One-off €), Hourly Rate (€/h) & Billable Hours.
+*   **Logic:** Retainers = recurring. Projects = specific month spikes.
+*   **UI:** "Aggiungi Retainer" vs "Aggiungi Progetto Singolo". Date picker for one-off projects.
+
+### Step 4: Acquisti/Variabili
+*   **Data:** Freelancers/Subcontractors (€/project or €/h), Travel/Expenses.
+*   **Logic:** Tied directly to project revenue delivery.
+*   **UI:** Toggle "Costo legato a un progetto specifico".
+
+### Step 6: Personale
+*   **Data:** Consultants, Designers. Capacity planning.
+*   **Logic:** Check if `Billable Hours sold > Capacity of Personnel`.
+*   **UI:** Utilization Rate (%) indicator.
+
+### Step 8: Capitale Circolante
+*   **Data:** AR (often 60-90 days due to client payment terms).
+*   **Logic:** Revenue recognized in M1, cash received in M3.
+*   **UI:** Payment Terms grid (Mese 0: 0%, 30g: 0%, 60g: 50%, 90g: 50%).
+
+---
 
 ## 4. Manifattura (Manufacturing)
 
-*   **Focus:** Machinery, raw materials, direct labor, overhead, and complex inventory (raw, WIP, finished).
-*   **Step 1 (Identità):** "SRL", "SPA". Capital intensive.
-*   **Step 3 (Ricavi):** Wholesale contracts, B2B sales. Long payment terms (60-90+ days).
-*   **Step 4 (Acquisti/Variabili):** Raw materials, packaging, direct energy costs, freight-in.
-*   **Step 5 (Costi Fissi):** Factory rent, indirect labor, plant maintenance, insurance.
-*   **Step 6 (Personale):** Factory workers (blue-collar, shift work), production managers, QA.
-*   **Step 7 (CAPEX):** Very high. Heavy machinery, production lines, vehicles. Depreciation schedules are critical.
-*   **Step 8 (Circolante):** Extremely critical. High inventory (all stages). High AR (B2B terms). Needs strong AP negotiation.
+### Step 4: Acquisti/Variabili
+*   **Data:** Raw Materials (BOM - Bill of Materials cost), Direct Labor, Direct Energy.
+*   **Logic:** Complex COGS calculation. Must factor in scrap/waste %.
+*   **UI:** "Aggiungi Materia Prima". % Waste input.
+
+### Step 7: CAPEX
+*   **Data:** Heavy Machinery, Production Lines, Plant fit-out.
+*   **Logic:** High initial cost. Often financed by loans (link to Step 9). Long depreciation (10+ years).
+*   **UI:** AI Categorization is critical here (Impianti e Macchinari vs Attrezzature).
+
+### Step 8: Capitale Circolante
+*   **Data:** Raw Materials DIO, Work in Progress (WIP) DIO, Finished Goods DIO. AR (60-120 days B2B).
+*   **Logic:** Massive cash absorption in inventory and receivables.
+*   **UI:** Three separate inventory sliders (Raw, WIP, Finished).
+
+### Step 9: Finanziamenti
+*   **Data:** Leasing for machinery, Bank Loans (Mutui chirografari), Sabatini subsidies.
+*   **Logic:** Calculate interest (Oneri Finanziari) and principal repayment.
+*   **UI:** "Aggiungi Mutuo/Leasing". Auto-calculate amortization schedule.
+
+---
 
 ## 5. Ristorante (Restaurant / F&B)
 
-*   **Focus:** Food/beverage costs (COGS), labor, rent, and high initial fit-out costs.
-*   **Step 1 (Identità):** "SRL", "SNC", or "SAS".
-*   **Step 3 (Ricavi):** Food sales, beverage sales. Driven by covers/day and average spend. 100% immediate payment.
-*   **Step 4 (Acquisti/Variabili):** Food ingredients, alcohol/beverages, disposable packaging (takeout), delivery app commissions (Glovo/Deliveroo).
-*   **Step 5 (Costi Fissi):** High rent (location is key), utilities (gas/electricity), licenses, marketing.
-*   **Step 6 (Personale):** Chefs, waitstaff, management. High turnover, often mix of full-time and part-time.
-*   **Step 7 (CAPEX):** High initial. Kitchen equipment, furniture, interior design, POS systems.
-*   **Step 8 (Circolante):** Low AR. Low inventory (perishable). AP (food suppliers) might be 30 days, providing some cash flow buffer.
+### Step 3: Ricavi
+*   **Data:** Average Spend/Cover (€), Covers/Day, Days open/month. Or specific categories (Food, Beverage).
+*   **Logic:** `Revenue = Covers * Avg Spend * Days Open`.
+*   **UI:** "Aggiungi Servizio" (e.g., Pranzo, Cena). Days per week toggle.
+
+### Step 4: Acquisti/Variabili
+*   **Data:** Food Cost (Target 25-35%), Beverage Cost (Target 15-20%), Delivery Commissions (Glovo 30%).
+*   **Logic:** Variable costs tied exactly to revenue categories.
+*   **UI:** "Target Food Cost %" input.
+
+### Step 6: Personale
+*   **Data:** Kitchen staff, Front of house.
+*   **Logic:** Often part-time or hourly. Needs precise monthly allocation (seasonality).
+*   **UI:** Matrix input for staff count per month.
+
+### Step 7: CAPEX
+*   **Data:** Kitchen equipment, furniture, renovations.
+*   **Logic:** High upfront. "Ammortamento" rules for catering equipment apply.
+
+---
 
 ## 6. Marketplace
 
-*   **Focus:** GMV (Gross Merchandise Value), take rate (commission), two-sided customer acquisition (buyers & sellers).
-*   **Step 1 (Identità):** "Startup Innovativa" or "SRL".
-*   **Step 3 (Ricavi):** Commission fees on transactions, subscription fees for sellers, advertising revenue.
-*   **Step 4 (Acquisti/Variabili):** Payment processing (often on the full GMV), server costs, background checks.
-*   **Step 5 (Costi Fissi):** Heavy marketing on both sides (chicken-and-egg problem), software tools, legal (compliance).
-*   **Step 6 (Personale):** Developers, Account Managers (for sellers), Customer Support, Marketing.
-*   **Step 7 (CAPEX):** IT equipment. Capitalized dev costs.
-*   **Step 8 (Circolante):** Depends on money flow. If they hold funds, AP to sellers is high. If direct, very low AR/AP.
+### Step 3: Ricavi
+*   **Data:** GMV (Gross Merchandise Value), Take Rate/Commission (%).
+*   **Logic:** `Net Revenue = GMV * Take Rate`.
+*   **UI:** Input for "Total GMV Processed", Slider for "Take Rate %".
 
-## 7. Hardware + SW (IoT / Connected Devices)
+### Step 5: Costi Fissi
+*   **Data:** Customer Acquisition Cost (CAC) for Buyers AND CAC for Sellers.
+*   **Logic:** Marketing budget must be split to balance the two-sided market.
+*   **UI:** "Split Budget Marketing" (Acquirenti vs Venditori).
 
-*   **Focus:** Upfront hardware cost (low margin) combined with recurring software subscription (high margin).
-*   **Step 1 (Identità):** "Startup Innovativa" or "SRL".
-*   **Step 3 (Ricavi):** Two distinct streams: Hardware sales (one-off) and Software subscriptions (recurring).
-*   **Step 4 (Acquisti/Variabili):** Manufacturing costs for hardware (COGS), shipping, cloud hosting for SW.
-*   **Step 5 (Costi Fissi):** R&D facilities, software tools, marketing, patents/IP.
-*   **Step 6 (Personale):** Hardware engineers, software developers, supply chain managers.
-*   **Step 7 (CAPEX):** Testing equipment, molds/tooling for manufacturing, IT equipment.
-*   **Step 8 (Circolante):** Complex. Needs inventory for hardware. Payment terms vary (immediate for B2C, delayed for B2B).
+### Step 8: Capitale Circolante
+*   **Data:** Holding period for seller funds.
+*   **Logic:** If the marketplace holds the money before payout, AP is extremely high (positive cash flow impact temporarily).
+*   **UI:** Toggle "Trattenuta fondi prima del payout". Input "Giorni di trattenuta".
+
+---
+
+## 7. Hardware + SW (IoT)
+
+### Step 3: Ricavi
+*   **Data:** Hardware Unit Sales, Unit Price (€), SW Subscription Attach Rate (%), SW MRR (€).
+*   **Logic:** `HW Rev = Units * Price`. `SW Rev = Units(cumulative) * Attach Rate * MRR`.
+*   **UI:** "Aggiungi Hardware" and paired "Aggiungi Servizio SW" linkage.
+
+### Step 4: Acquisti/Variabili
+*   **Data:** Hardware Manufacturing Cost (BOM), Shipping, Cloud Hosting (for SW).
+*   **Logic:** COGS for HW is upfront. Hosting for SW is ongoing.
+*   **UI:** Separation of HW Direct Costs and SW Variable Costs.
+
+---
 
 ## 8. Retail (Physical Store)
 
-*   **Focus:** Foot traffic, inventory turnover, rent, and seasonality.
-*   **Step 1 (Identità):** "SRL" or "SNC".
-*   **Step 3 (Ricavi):** In-store sales. Highly dependent on location and season. Immediate payment.
-*   **Step 4 (Acquisti/Variabili):** Wholesale inventory purchases, shopping bags, merchant fees.
-*   **Step 5 (Costi Fissi):** High store rent, utilities, visual merchandising, local marketing.
-*   **Step 6 (Personale):** Store managers, sales associates (often shift-based).
-*   **Step 7 (CAPEX):** Store fit-out, shelving, POS systems, security equipment.
-*   **Step 8 (Circolante):** High inventory holding. Zero AR. AP depends on supplier relationships.
+### Step 3: Ricavi
+*   **Data:** Foot traffic conversion, AOV, or Revenue per Square Meter. Seasonality (Christmas/Sales).
+*   **Logic:** Highly seasonal.
+*   **UI:** Monthly revenue distribution chart (force user to shape the curve).
 
-## 9. Altro (Other / Custom)
+### Step 5: Costi Fissi
+*   **Data:** Rent (high impact), Utilities, POS software.
+*   **Logic:** Fixed costs don't scale down in low-revenue months.
+*   **UI:** "Affitto Mura" specific input with annual inflation (ISTAT) toggle.
 
-*   **Focus:** Flexibility to adapt to niche models (e.g., franchises, non-profits, holding companies).
-*   **Steps 1-12:** The user needs maximum flexibility. The wizard should not force assumptions (e.g., not assuming 0 AR like in SaaS, or high inventory like in Retail). The AI Advisor plays a crucial role here in guiding the user based on their specific text inputs.
+### Step 8: Capitale Circolante
+*   **Data:** Inventory DIO.
+*   **Logic:** Must buy stock before selling it. High inventory risk.
+*   **UI:** "Stagionalità Magazzino" toggle (e.g., buying winter collection in summer).
+
+---
+
+## 9. Altro (Custom)
+
+### All Steps
+*   **Data:** Blank canvas.
+*   **Logic:** User must manually define growth, costs, and dependencies.
+*   **UI:** Maximum flexibility. No assumed connections (e.g., don't assume Cost A scales with Revenue B unless user links them). Heavy reliance on the **AI Advisor Panel** to guide the user based on their free-text inputs.
+
+---
+
+## Global Step UI Elements (Applying to all models)
+
+*   **Step 11 (Riclassificazione):** Needs a mapping interface to link custom categories to the standard Conto Economico and Stato Patrimoniale lines. UI: Drag-and-drop or dropdown mapping.
+*   **Step 12 (Revisione Finale):** Needs a "Genera Excel" button. Must show a high-level P&L and Cash flow chart before generating the final heavy file. UI: Recharts area charts, "Scarica Report" primary CTA.
