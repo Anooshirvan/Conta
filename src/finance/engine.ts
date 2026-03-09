@@ -11,6 +11,7 @@ import {
   calculateAllDepreciations,
   CapexItem,
 } from './depreciation.js';
+import { generateRevenueFromDrivers } from './driverEngine.js';
 
 /**
  * Main financial engine - generates all financial statements
@@ -20,15 +21,22 @@ export function generateFinancialModel(
   business: BusinessConfig,
   totalMonths: number = 36
 ): ModelOutput {
+  // Pre-process scenario with drivers layer if any
+  const projectionYears = Math.ceil(totalMonths / 12);
+  const processedScenario: ScenarioData = {
+    ...scenario,
+    revenueStreams: generateRevenueFromDrivers(scenario.revenueStreams, projectionYears)
+  };
+
   // Calculate depreciation schedules first
   const depreciationSchedules = calculateAllDepreciations(
-    scenario.capex,
+    processedScenario.capex,
     totalMonths
   );
   
   // Calculate monthly P&L
   const monthlyPL = calculateMonthlyPL(
-    scenario,
+    processedScenario,
     business,
     totalMonths,
     depreciationSchedules
@@ -36,7 +44,7 @@ export function generateFinancialModel(
   
   // Calculate monthly cash flow
   const monthlyCashflow = calculateMonthlyCashflow(
-    scenario,
+    processedScenario,
     business,
     monthlyPL,
     totalMonths

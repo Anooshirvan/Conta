@@ -7,15 +7,42 @@ export interface PaymentTerms {
   p90: number; // % after 90 days
 }
 
+export type DriverConfig = SaaSDrivers | EcommerceDrivers;
+
+export interface SaaSDrivers {
+  model: 'saas';
+  monthlyNewUsers: number;
+  churnRate: number;
+  plans: {
+    name: string;
+    price: number;
+    share: number;
+  }[];
+  annualGrowthRate?: number;
+}
+
+export interface EcommerceDrivers {
+  model: 'ecommerce';
+  monthlyTraffic: number;
+  conversionRate: number;
+  averageOrderValue: number;
+  annualGrowthRate?: number;
+}
+
 export interface RevenueStream {
   id: string;
   name: string;
-  type: string;
-  basePrice: number;
-  growthRate: number; // Monthly growth rate as percentage
-  churnRate: number; // Monthly churn rate as percentage
+  type: string; // Typically legacy usage, but kept for compatibility
+  calculationSource?: 'manual' | 'drivers';
+  modelType?: 'saas' | 'ecommerce';
+  drivers?: DriverConfig;
+  basePrice?: number;
+  growthRate?: number; // Monthly growth rate as percentage
+  churnRate?: number; // Monthly churn rate as percentage
   vatRate: number;
   paymentTerms: PaymentTerms;
+  yearlyRevenue?: number[];
+  monthlyRevenue?: number[];
 }
 
 export interface CostItem {
