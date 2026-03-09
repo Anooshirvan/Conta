@@ -940,11 +940,49 @@ function App() {
                 {step === 6 && <SectionHeader icon={Briefcase} title="CAPEX & Ammortamenti" color="indigo" description="Asset pluriennali con coefficienti ufficiali italiani." />}
 
                 {/* Render Logic for List Items (Generic for simplicity in this rewrite) */}
-                {step === 2 && currentScenario.revenueStreams.map((rs, idx) => (
+                {step === 2 && currentScenario.revenueStreams.map((rs, idx) => {
+                    const isDriverMode = rs.calculationSource === 'drivers';
+                    const drivers = rs.drivers;
+
+                    return (
                     <div key={rs.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
                         <button onClick={() => updateCurrentScenario({revenueStreams: currentScenario.revenueStreams.filter(r => r.id !== rs.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
+
+                        <div className="flex items-center justify-between mb-4 border-b border-stone-100 pb-4">
+                           <div className="flex gap-4 items-center w-1/2">
+                               <InputGroup label="Nome Stream"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.name} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
+                           </div>
+                           <div className="flex items-center gap-3 bg-stone-50 p-1.5 rounded-full border border-stone-200">
+                               <button
+                                   className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${!isDriverMode ? 'bg-white shadow-sm text-stone-800' : 'text-stone-500 hover:text-stone-700'}`}
+                                   onClick={() => {
+                                       const n = [...currentScenario.revenueStreams];
+                                       n[idx] = { ...n[idx], calculationSource: 'manual' };
+                                       updateCurrentScenario({revenueStreams: n});
+                                   }}
+                               >
+                                   Manuale
+                               </button>
+                               <button
+                                   className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${isDriverMode ? 'bg-conta-gold/10 text-conta-gold border border-conta-gold/20' : 'text-stone-500 hover:text-stone-700'}`}
+                                   onClick={() => {
+                                       const n = [...currentScenario.revenueStreams];
+                                       n[idx] = {
+                                           ...n[idx],
+                                           calculationSource: 'drivers',
+                                           modelType: n[idx].modelType || 'saas',
+                                           drivers: n[idx].drivers || { model: 'saas', monthlyNewUsers: 0, churnRate: 0, plans: [] }
+                                       };
+                                       updateCurrentScenario({revenueStreams: n});
+                                   }}
+                               >
+                                   Operational Drivers <span className="ml-1 text-[10px] bg-conta-gold text-white px-2 py-0.5 rounded-full">PRO</span>
+                               </button>
+                           </div>
+                        </div>
+
+                        {!isDriverMode ? (
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <InputGroup label="Nome Stream"><input className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.name} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], name: e.target.value }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
                             <InputGroup label="Prezzo/ARPU (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.basePrice} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], basePrice: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
                             <InputGroup label="Crescita (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.growthRate} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], growthRate: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
                             <InputGroup label="Churn Rate (%)">
@@ -956,16 +994,99 @@ function App() {
                                     businessModel={business.businessModel}
                                     onSuggestion={(val) => {
                                       const n = [...currentScenario.revenueStreams];
-                                      n[idx].churnRate = Number(val);
+                                      n[idx] = { ...n[idx], churnRate: Number(val) };
                                       updateCurrentScenario({revenueStreams: n});
                                     }}
                                   />
                                 </div>
                             </InputGroup>
                         </div>
-                        <PaymentTermsInput terms={rs.paymentTerms} onChange={t => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], paymentTerms: t }; updateCurrentScenario({revenueStreams: n})}} />
+                        ) : (
+                        <div className="space-y-6 bg-conta-cream/30 p-6 rounded-xl border border-conta-gold/10">
+                            <div className="flex items-center gap-4">
+                                <label className="text-sm font-medium text-stone-600">Business Model:</label>
+                                <select
+                                    className="p-2 border border-stone-200 rounded-lg outline-none focus:border-conta-gold bg-white"
+                                    value={rs.modelType || 'saas'}
+                                    onChange={(e) => {
+                                        const type = e.target.value as 'saas' | 'ecommerce';
+                                        const n = [...currentScenario.revenueStreams];
+                                        n[idx] = {
+                                            ...n[idx],
+                                            modelType: type,
+                                            drivers: type === 'saas'
+                                                ? { model: 'saas', monthlyNewUsers: 0, churnRate: 0, plans: [{ name: 'Basic', price: 10, share: 100 }] }
+                                                : { model: 'ecommerce', monthlyTraffic: 0, conversionRate: 0, averageOrderValue: 0 }
+                                        };
+                                        updateCurrentScenario({revenueStreams: n});
+                                    }}
+                                >
+                                    <option value="saas">SaaS / Subscription</option>
+                                    <option value="ecommerce">Ecommerce / Retail</option>
+                                </select>
+                            </div>
+
+                            {rs.modelType === 'saas' && drivers?.model === 'saas' && (
+                                <>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        <InputGroup label="Nuovi Utenti Mensili">
+                                            <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.monthlyNewUsers} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, monthlyNewUsers: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
+                                        </InputGroup>
+                                        <InputGroup label="Churn Rate Mensile (%)">
+                                            <input type="number" step="0.1" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.churnRate} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, churnRate: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
+                                        </InputGroup>
+                                        <InputGroup label="Crescita Annuale Utenti (%)">
+                                            <input type="number" step="0.1" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.annualGrowthRate || 0} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, annualGrowthRate: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
+                                        </InputGroup>
+                                    </div>
+                                    <div className="space-y-3 pt-4 border-t border-stone-100">
+                                        <div className="flex justify-between items-center">
+                                            <h4 className="text-sm font-semibold text-stone-700">Piani Abbonamento</h4>
+                                            <button
+                                                className="text-xs text-conta-gold font-medium hover:underline"
+                                                onClick={() => {
+                                                    const n = [...currentScenario.revenueStreams];
+                                                    const currentPlans = drivers.plans || [];
+                                                    n[idx] = { ...n[idx], drivers: { ...drivers, plans: [...currentPlans, { name: 'Nuovo Piano', price: 0, share: 0 }] } };
+                                                    updateCurrentScenario({revenueStreams: n});
+                                                }}
+                                            >+ Aggiungi Piano</button>
+                                        </div>
+                                        {drivers.plans?.map((plan, pIdx) => (
+                                            <div key={pIdx} className="flex gap-4 items-end bg-white p-4 rounded-xl shadow-sm border border-stone-100">
+                                                <div className="flex-1"><InputGroup label="Nome Piano"><input className="w-full p-2 border border-stone-200 rounded-lg outline-none" value={plan.name} onChange={e => {const n = [...currentScenario.revenueStreams]; const p = [...drivers.plans]; p[pIdx] = {...p[pIdx], name: e.target.value}; n[idx] = { ...n[idx], drivers: { ...drivers, plans: p } }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup></div>
+                                                <div className="w-24"><InputGroup label="Prezzo (€)"><input type="number" className="w-full p-2 border border-stone-200 rounded-lg outline-none" value={plan.price} onChange={e => {const n = [...currentScenario.revenueStreams]; const p = [...drivers.plans]; p[pIdx] = {...p[pIdx], price: Number(e.target.value)}; n[idx] = { ...n[idx], drivers: { ...drivers, plans: p } }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup></div>
+                                                <div className="w-24"><InputGroup label="Share (%)"><input type="number" className="w-full p-2 border border-stone-200 rounded-lg outline-none" value={plan.share} onChange={e => {const n = [...currentScenario.revenueStreams]; const p = [...drivers.plans]; p[pIdx] = {...p[pIdx], share: Number(e.target.value)}; n[idx] = { ...n[idx], drivers: { ...drivers, plans: p } }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup></div>
+                                                <button onClick={() => {const n = [...currentScenario.revenueStreams]; const p = drivers.plans.filter((_, i) => i !== pIdx); n[idx] = { ...n[idx], drivers: { ...drivers, plans: p } }; updateCurrentScenario({revenueStreams: n});}} className="p-2 text-stone-400 hover:text-red-500 mb-1"><Trash2 size={16}/></button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </>
+                            )}
+
+                            {rs.modelType === 'ecommerce' && drivers?.model === 'ecommerce' && (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <InputGroup label="Traffico Mensile (Visite)">
+                                        <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.monthlyTraffic} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, monthlyTraffic: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
+                                    </InputGroup>
+                                    <InputGroup label="Tasso di Conversione (%)">
+                                        <input type="number" step="0.1" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.conversionRate} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, conversionRate: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
+                                    </InputGroup>
+                                    <InputGroup label="Valore Ordine Medio (AOV €)">
+                                        <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.averageOrderValue} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, averageOrderValue: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
+                                    </InputGroup>
+                                    <InputGroup label="Crescita Traffico Annuale (%)">
+                                        <input type="number" step="0.1" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.annualGrowthRate || 0} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, annualGrowthRate: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
+                                    </InputGroup>
+                                </div>
+                            )}
+                        </div>
+                        )}
+                        <div className="flex flex-wrap gap-4 pt-4 border-t border-stone-100 text-sm">
+                            <PaymentTermsInput terms={rs.paymentTerms} onChange={t => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], paymentTerms: t }; updateCurrentScenario({revenueStreams: n})}} />
+                        </div>
                     </div>
-                ))}
+                )})}
 
                 {step === 3 && currentScenario.purchases.map((p, idx) => (
                     <div key={p.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">

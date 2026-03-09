@@ -547,15 +547,24 @@ ${isCashPositive
     `.trim();
 }
 
+import { generateRevenueFromDrivers } from './driverEngine.js';
+
 export function generateFinancialModel(
   scenario: ScenarioData,
   business: BusinessConfig,
   totalMonths: number = 36
 ): ModelOutput {
-  const depreciationSchedules = calculateAllDepreciations(scenario.capex, totalMonths);
-  const monthlyPL = calculateMonthlyPL(scenario, business, totalMonths, depreciationSchedules);
+  // Pre-process scenario with drivers layer if any
+  const projectionYears = Math.ceil(totalMonths / 12);
+  const processedScenario: ScenarioData = {
+    ...scenario,
+    revenueStreams: generateRevenueFromDrivers(scenario.revenueStreams, projectionYears)
+  };
+
+  const depreciationSchedules = calculateAllDepreciations(processedScenario.capex, totalMonths);
+  const monthlyPL = calculateMonthlyPL(processedScenario, business, totalMonths, depreciationSchedules);
   // Destructure the new object return
-  const { cashflow, receivablesBalance, payablesBalance } = calculateMonthlyCashflow(scenario, business, monthlyPL, totalMonths);
+  const { cashflow, receivablesBalance, payablesBalance } = calculateMonthlyCashflow(processedScenario, business, monthlyPL, totalMonths);
   const annualBalanceSheet = calculateAnnualBalanceSheet(business, monthlyPL, cashflow, receivablesBalance, payablesBalance, depreciationSchedules, totalMonths);
   const kpis = calculateKPIs(monthlyPL, cashflow, annualBalanceSheet);
   
