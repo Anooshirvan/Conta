@@ -7,7 +7,62 @@ export interface PaymentTerms {
   p90: number; // % after 90 days
 }
 
-export type DriverConfig = SaaSDrivers | EcommerceDrivers;
+export type DriverType = 'users' | 'traffic' | 'transactions' | 'clients' | 'units' | 'capacity';
+
+export type DriverConfig = UsersDrivers | TrafficDrivers | TransactionsDrivers | ClientsDrivers | UnitsDrivers | CapacityDrivers | SaaSDrivers | EcommerceDrivers;
+
+// Universal Drivers
+
+export interface UsersDrivers {
+  model: 'users';
+  startingUsers?: number;
+  monthlyNewUsers: number;
+  churnRate: number;
+  pricePerUser: number;
+  annualGrowthRate?: number;
+}
+
+export interface TrafficDrivers {
+  model: 'traffic';
+  monthlyTraffic: number;
+  conversionRate: number; // percentage
+  averageOrderValue: number;
+  annualGrowthRate?: number;
+}
+
+export interface TransactionsDrivers {
+  model: 'transactions';
+  monthlyTransactions: number;
+  averageTransactionValue: number;
+  takeRate: number; // percentage
+  annualGrowthRate?: number;
+}
+
+export interface ClientsDrivers {
+  model: 'clients';
+  startingClients?: number;
+  newClientsPerMonth: number;
+  retentionRate: number; // percentage
+  averageContractValue: number;
+  annualGrowthRate?: number;
+}
+
+export interface UnitsDrivers {
+  model: 'units';
+  unitsSoldPerMonth: number;
+  unitPrice: number;
+  annualGrowthRate?: number;
+}
+
+export interface CapacityDrivers {
+  model: 'capacity';
+  capacity: number; // total available capacity
+  utilizationRate: number; // percentage
+  price: number;
+  annualGrowthRate?: number; // grows capacity or price? usually growth means more capacity or higher price, here let's assume it grows revenue
+}
+
+// Legacy for compatibility
 
 export interface SaaSDrivers {
   model: 'saas';
@@ -34,7 +89,7 @@ export interface RevenueStream {
   name: string;
   type: string; // Typically legacy usage, but kept for compatibility
   calculationSource?: 'manual' | 'drivers';
-  modelType?: 'saas' | 'ecommerce';
+  modelType?: DriverType | 'saas' | 'ecommerce';
   drivers?: DriverConfig;
   basePrice?: number;
   growthRate?: number; // Monthly growth rate as percentage
