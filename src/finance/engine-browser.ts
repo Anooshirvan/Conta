@@ -547,7 +547,7 @@ ${isCashPositive
     `.trim();
 }
 
-import { generateRevenueFromDrivers } from './driverEngine.js';
+import { generateRevenueFromDrivers, applyScenarioOverrides } from './driverEngine.js';
 
 export function generateFinancialModel(
   scenario: ScenarioData,
@@ -556,9 +556,13 @@ export function generateFinancialModel(
 ): ModelOutput {
   // Pre-process scenario with drivers layer if any
   const projectionYears = Math.ceil(totalMonths / 12);
+  // 1. Apply overrides
+  const overriddenScenario = applyScenarioOverrides(scenario);
+
+  // 2. Process drivers
   const processedScenario: ScenarioData = {
-    ...scenario,
-    revenueStreams: generateRevenueFromDrivers(scenario.revenueStreams, projectionYears)
+    ...overriddenScenario,
+    revenueStreams: generateRevenueFromDrivers(overriddenScenario.revenueStreams, projectionYears)
   };
 
   const depreciationSchedules = calculateAllDepreciations(processedScenario.capex, totalMonths);

@@ -3,6 +3,8 @@ import {
   MonthlyPL,
   MonthlyCashflow,
   AnnualBalanceSheet,
+  ScenarioData,
+  CostItem
 } from './types.js';
 
 /**
@@ -11,7 +13,8 @@ import {
 export function calculateKPIs(
   monthlyPL: MonthlyPL[],
   monthlyCashflow: MonthlyCashflow[],
-  annualBalanceSheet: AnnualBalanceSheet[]
+  annualBalanceSheet: AnnualBalanceSheet[],
+  scenario?: ScenarioData
 ): KPIs {
   // Total revenue
   const totalRevenue = monthlyPL.reduce((sum, pl) => sum + pl.revenueNet, 0);
@@ -68,6 +71,83 @@ export function calculateKPIs(
     ? lastBalanceSheet.liabilities.totalLiabilities / lastBalanceSheet.equity.total
     : 0;
   
+  // --- Unit Economics & SaaS KPIs ---
+  let cac: number | undefined;
+  let ltv: number | undefined;
+  let paybackPeriod: number | undefined;
+  let contributionMargin: number | undefined;
+
+  if (scenario && monthlyPL.length > 0) {
+    // 1. Calculate Marketing Spend (for CAC)
+    let totalMarketingSpend = 0;
+    for (const cost of scenario.costs) {
+      if (cost.category && cost.category.toLowerCase() === 'marketing') {
+        if (cost.frequency === 'monthly') {
+           totalMarketingSpend += cost.amount * monthlyPL.length;
+        } else if (cost.frequency === 'one-time') {
+           totalMarketingSpend += cost.amount;
+        }
+      }
+    }
+
+    // 2. Determine New Customers & Churn (SaaS or Ecommerce)
+    let totalNewCustomers = 0;
+    let avgChurnRate = 0;
+    let totalSubscribers = 0; // For weighted average churn
+
+    for (const stream of scenario.revenueStreams) {
+      if (stream.calculationSource === 'drivers' && stream.drivers) {
+        if (stream.drivers.model === 'saas' || stream.drivers.model === 'users') {
+           const saas = stream.drivers as any;
+           const newUsersPM = saas.newUsersPerMonth || saas.monthlyNewUsers || 0;
+           const initial = saas.initialUsers || saas.startingUsers || 0;
+           totalNewCustomers += (newUsersPM * monthlyPL.length) + initial;
+
+           const churn = saas.churnRate || 0;
+           totalSubscribers += initial + (newUsersPM * monthlyPL.length);
+           avgChurnRate += churn * (initial + (newUsersPM * monthlyPL.length));
+        } else if (stream.drivers.model === 'ecommerce') {
+           const ecom = stream.drivers as any;
+           // Roughly estimate customers from traffic and conversion
+           const traffic = ecom.traffic || ecom.monthlyTraffic || 0;
+           const conv = (ecom.conversionRate || 0) / 100;
+           totalNewCustomers += traffic * conv * monthlyPL.length;
+        }
+      }
+    }
+
+    if (totalSubscribers > 0) {
+      avgChurnRate = avgChurnRate / totalSubscribers; // Weighted average
+    }
+
+    // 3. CAC Calculation
+    if (totalNewCustomers > 0) {
+      cac = totalMarketingSpend / totalNewCustomers;
+    }
+
+    // 4. Contribution Margin (%)
+    // Revenue - Variable Costs
+    const totalVariableCosts = monthlyPL.reduce((sum, pl) => sum + pl.variableCostsNet + pl.purchasesNet, 0);
+    contributionMargin = totalRevenue > 0 ? ((totalRevenue - totalVariableCosts) / totalRevenue) * 100 : 0;
+
+    // 5. LTV & Payback Period Calculation (Mainly for SaaS/Subscription)
+    if (cac !== undefined && cac > 0 && totalSubscribers > 0 && avgChurnRate > 0) {
+      // Average Revenue Per User (monthly)
+      const arpu = (totalRevenue / monthlyPL.length) / (totalSubscribers / monthlyPL.length); // Very rough approximation
+
+      const grossMarginPercent = contributionMargin / 100;
+
+      // LTV = ARPU * Gross Margin / Churn Rate
+      ltv = (arpu * grossMarginPercent) / (avgChurnRate / 100);
+
+      // Payback Period (Months) = CAC / (ARPU * Gross Margin)
+      const monthlyProfitPerUser = arpu * grossMarginPercent;
+      if (monthlyProfitPerUser > 0) {
+         paybackPeriod = cac / monthlyProfitPerUser;
+      }
+    }
+  }
+
   return {
     totalRevenue,
     totalEBITDA,
@@ -82,5 +162,9 @@ export function calculateKPIs(
     roe,
     currentRatio,
     debtToEquity,
+    cac,
+    ltv,
+    paybackPeriod,
+    contributionMargin
   };
 }
