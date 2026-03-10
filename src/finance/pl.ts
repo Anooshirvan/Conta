@@ -6,7 +6,14 @@ import {
   CostItem,
   PersonnelItem,
 } from './types.js';
+import {
+  RevenueStreamExtended,
+  VariableCostExtended,
+  FixedCostExtended,
+  PersonnelExtended
+} from './types-extended.js';
 import { DepreciationSchedule, getTotalMonthlyDepreciation } from './depreciation.js';
+
 
 /**
  * Calculates monthly P&L statements
@@ -67,18 +74,61 @@ export function calculateMonthlyPL(
     const revenueNet = revenue;
     const revenueGross = revenue + revenueVAT;
     
+    // Aggregate activity metrics from all streams
+    let totalMonthlyNewUsers = 0;
+    let totalMonthlyActiveUsers = 0;
+    let totalMonthlyOrders = 0;
+    let totalMonthlyTransactions = 0;
+    let totalMonthlyUnitsProduced = 0;
+
+    for (const stream of scenario.revenueStreams as any) {
+        if (stream.metrics) {
+            if (stream.metrics.monthlyNewUsers) totalMonthlyNewUsers += stream.metrics.monthlyNewUsers[month - 1] || 0;
+            if (stream.metrics.monthlyActiveUsers) totalMonthlyActiveUsers += stream.metrics.monthlyActiveUsers[month - 1] || 0;
+            if (stream.metrics.monthlyOrders) totalMonthlyOrders += stream.metrics.monthlyOrders[month - 1] || 0;
+            if (stream.metrics.monthlyTransactions) totalMonthlyTransactions += stream.metrics.monthlyTransactions[month - 1] || 0;
+            if (stream.metrics.monthlyUnitsProduced) totalMonthlyUnitsProduced += stream.metrics.monthlyUnitsProduced[month - 1] || 0;
+        }
+    }
+
+    // Function to calculate dynamic cost based on costMode
+    const evaluateDynamicCost = (cost: any): number => {
+        let amount = 0;
+        const costMode = cost.costMode || 'fixed';
+        const unitCost = cost.unitCost || cost.amount; // Use unitCost if provided, fallback to amount
+
+        if (costMode === 'fixed') {
+           if (cost.frequency === 'monthly') {
+               amount = cost.amount;
+           } else if (cost.frequency === 'one-time' && cost.occurrenceMonth === month) {
+               amount = cost.amount;
+           }
+        } else if (costMode === 'percentRevenue') {
+            amount = revenueNet * (unitCost / 100);
+        } else if (costMode === 'perUser') {
+            if (cost.driverSource === 'users') {
+                amount = totalMonthlyActiveUsers * unitCost;
+            } else {
+                amount = totalMonthlyActiveUsers * unitCost; // default fallback
+            }
+        } else if (costMode === 'perOrder') {
+            amount = totalMonthlyOrders * unitCost;
+        } else if (costMode === 'perTransaction') {
+            amount = totalMonthlyTransactions * unitCost;
+        } else if (costMode === 'perUnit') {
+            amount = totalMonthlyUnitsProduced * unitCost;
+        }
+        return amount;
+    };
+
     // Calculate purchases (variable costs related to COGS)
     let purchases = 0;
     let purchasesVAT = 0;
     
     for (const purchase of scenario.purchases) {
-      if (purchase.frequency === 'monthly') {
-        purchases += purchase.amount;
-        purchasesVAT += purchase.amount * (purchase.vatRate / 100);
-      } else if (purchase.frequency === 'one-time' && purchase.occurrenceMonth === month) {
-        purchases += purchase.amount;
-        purchasesVAT += purchase.amount * (purchase.vatRate / 100);
-      }
+        const amount = evaluateDynamicCost(purchase);
+        purchases += amount;
+        purchasesVAT += amount * (purchase.vatRate / 100);
     }
     
     const purchasesNet = purchases;
@@ -89,13 +139,9 @@ export function calculateMonthlyPL(
     
     for (const cost of scenario.costs) {
       if (cost.type === 'variable') {
-        if (cost.frequency === 'monthly') {
-          variableCosts += cost.amount;
-          variableCostsVAT += cost.amount * (cost.vatRate / 100);
-        } else if (cost.frequency === 'one-time' && cost.occurrenceMonth === month) {
-          variableCosts += cost.amount;
-          variableCostsVAT += cost.amount * (cost.vatRate / 100);
-        }
+        const amount = evaluateDynamicCost(cost);
+        variableCosts += amount;
+        variableCostsVAT += amount * (cost.vatRate / 100);
       }
     }
     
@@ -107,13 +153,9 @@ export function calculateMonthlyPL(
     
     for (const cost of scenario.costs) {
       if (cost.type === 'fixed') {
-        if (cost.frequency === 'monthly') {
-          fixedCosts += cost.amount;
-          fixedCostsVAT += cost.amount * (cost.vatRate / 100);
-        } else if (cost.frequency === 'one-time' && cost.occurrenceMonth === month) {
-          fixedCosts += cost.amount;
-          fixedCostsVAT += cost.amount * (cost.vatRate / 100);
-        }
+        const amount = evaluateDynamicCost(cost);
+        fixedCosts += amount;
+        fixedCostsVAT += amount * (cost.vatRate / 100);
       }
     }
     
@@ -125,16 +167,36 @@ export function calculateMonthlyPL(
     let personnelTFR = 0;
     let personnel14th = 0;
     
-    for (const person of scenario.personnel) {
+    for (const person of scenario.personnel as any) {
       if (month >= person.startMonth) {
-        const monthlySalary = person.salary / 12;
-        personnelCosts += monthlySalary * person.count;
-        personnelINPS += monthlySalary * person.count * (person.inpsRate / 100);
-        personnelTFR += monthlySalary * person.count * (person.tfrRate / 100);
+        let count = person.count || person.headcount || 1;
+
+        // Evaluate scaling logic
+        if (person.scalingDriver && person.ratio) {
+            if (person.scalingDriver === 'users') {
+                count = Math.ceil(totalMonthlyActiveUsers / person.ratio);
+            } else if (person.scalingDriver === 'orders') {
+                count = Math.ceil(totalMonthlyOrders / person.ratio);
+            } else if (person.scalingDriver === 'revenue') {
+                count = Math.ceil(revenueNet / person.ratio);
+            }
+            // Cannot be less than explicitly provided count if provided
+            count = Math.max(count, person.count || 0);
+        }
+
+        const salary = person.salary || person.ral || 0;
+        const monthlySalary = salary / 12;
+        const inpsRate = person.inpsRate || person.employerINPSRate || 0;
+        const tfrRate = person.tfrRate || 0;
+        const has14th = person.has14th || false;
+
+        personnelCosts += monthlySalary * count;
+        personnelINPS += monthlySalary * count * (inpsRate / 100);
+        personnelTFR += monthlySalary * count * (tfrRate / 100);
         
         // 14th month in June
-        if (person.has14th && monthInYear === 6) {
-          personnel14th += monthlySalary * person.count;
+        if (has14th && monthInYear === 6) {
+          personnel14th += monthlySalary * count;
         }
       }
     }

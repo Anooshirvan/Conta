@@ -1,4 +1,4 @@
-// Extended types for 12-step wizard
+// Extended types for 12-step wizard & driver-based modeling
 
 export interface PaymentTerms {
   p0: number; // % immediate
@@ -6,6 +6,87 @@ export interface PaymentTerms {
   p60: number; // % after 60 days
   p90: number; // % after 90 days
 }
+
+// --- DRIVER MODELS ---
+
+export interface SaaSDriversExtended {
+  model: 'saas';
+  initialUsers: number;
+  newUsersPerMonth: number;
+  subscriptionPrice: number;
+  retentionCurve?: number[]; // [1.0, 0.92, 0.88, ...] -> percentage retained at month N
+  churnRate?: number; // Fallback if retentionCurve is missing
+  planDistribution?: {
+    name: string;
+    price: number;
+    share: number;
+  }[];
+  traffic?: number;
+  signupConversion?: number;
+  trialConversionRate?: number;
+  seasonalityMultiplier?: number[]; // [1, 1, 1, ...] length 12
+}
+
+export interface EcommerceDriversExtended {
+  model: 'ecommerce';
+  traffic: number;
+  conversionRate: number; // percentage
+  averageOrderValue: number;
+  returnRate?: number; // percentage
+  ordersPerCustomer?: number;
+  seasonalityMultiplier?: number[];
+}
+
+export interface MarketplaceDriversExtended {
+  model: 'marketplace';
+  sellerCount: number;
+  buyerCount: number;
+  transactionsPerUser: number;
+  averageTransactionValue: number;
+  takeRate: number; // percentage
+  seasonalityMultiplier?: number[];
+}
+
+export interface ServicesDriversExtended {
+  model: 'services';
+  billableHours: number;
+  utilizationRate: number; // percentage
+  billableRate: number;
+  seasonalityMultiplier?: number[];
+}
+
+export interface ManufacturingDriversExtended {
+  model: 'manufacturing';
+  unitsProduced: number;
+  unitsSold: number;
+  capacityUtilization?: number; // percentage
+  unitPrice: number;
+  machines?: number;
+  unitsPerMachine?: number;
+  hoursPerDay?: number;
+  daysPerMonth?: number;
+  seasonalityMultiplier?: number[];
+}
+
+export interface RestaurantDriversExtended {
+  model: 'restaurant';
+  seats: number;
+  tableTurnover: number;
+  coversPerDay?: number;
+  averageTicket: number;
+  daysOpen: number;
+  seasonalityMultiplier?: number[];
+}
+
+export type DriverModel =
+  | SaaSDriversExtended
+  | EcommerceDriversExtended
+  | MarketplaceDriversExtended
+  | ServicesDriversExtended
+  | ManufacturingDriversExtended
+  | RestaurantDriversExtended;
+
+// --- BUSINESS CONFIG ---
 
 export interface BusinessConfigExtended {
   // Step 1: Company Identity
@@ -104,6 +185,8 @@ export interface BusinessConfigExtended {
   }>;
 }
 
+// --- FINANCIAL ENTITIES EXTENDED ---
+
 export interface RevenueStreamExtended {
   id: string;
   name: string;
@@ -121,7 +204,11 @@ export interface RevenueStreamExtended {
   paymentTerms: PaymentTerms;
   startMonth?: number;
   endMonth?: number;
+  drivers?: DriverModel; // Integration of new driver logic
 }
+
+export type CostMode = 'fixed' | 'percentRevenue' | 'perUser' | 'perOrder' | 'perTransaction' | 'perUnit';
+export type DriverSource = 'users' | 'orders' | 'transactions' | 'units';
 
 export interface VariableCostExtended {
   id: string;
@@ -133,6 +220,10 @@ export interface VariableCostExtended {
   vatRate: number;
   paymentTerms: PaymentTerms;
   linkedToRevenueStream?: string; // COGS per stream
+  costMode?: CostMode;
+  driverSource?: DriverSource;
+  unitCost?: number;
+  category?: string;
 }
 
 export interface FixedCostExtended {
@@ -141,10 +232,15 @@ export interface FixedCostExtended {
   amount: number;
   frequency: 'monthly' | 'one-time' | 'quarterly' | 'annual';
   occurrenceMonth?: number;
-  category: 'Admin' | 'Sales & Marketing' | 'Operations' | 'IT/Software' | 'Rent & Utilities' | 'Professional Services' | 'Other';
+  category: 'Admin' | 'Sales & Marketing' | 'Operations' | 'IT/Software' | 'Rent & Utilities' | 'Professional Services' | 'Other' | 'Marketing' | 'Infrastructure' | 'Shipping' | 'Payroll';
   vatRate: number;
   paymentTerms: PaymentTerms;
+  costMode?: CostMode;
+  driverSource?: DriverSource;
+  unitCost?: number;
 }
+
+export type ScalingDriver = 'users' | 'orders' | 'revenue';
 
 export interface PersonnelExtended {
   id: string;
@@ -164,6 +260,8 @@ export interface PersonnelExtended {
     month?: number; // If specific month
   };
   benefitCosts?: number; // Annual
+  scalingDriver?: ScalingDriver;
+  ratio?: number;
 }
 
 export interface CapexExtended {
@@ -181,6 +279,16 @@ export interface CapexExtended {
   atecoCode?: string; // For coefficient lookup
 }
 
+
+export interface DriverOverrides {
+  growthRate?: number;
+  churnRate?: number;
+  traffic?: number;
+  conversionRate?: number;
+  price?: number;
+  marketingSpend?: number;
+}
+
 export interface ScenarioExtended {
   id: string;
   name: string;
@@ -190,6 +298,7 @@ export interface ScenarioExtended {
     volumeMultiplier?: number;
     costInflationMultiplier?: number;
   };
+  driverOverrides?: DriverOverrides; // Used to override parameters in DriverModel
   revenueStreams: RevenueStreamExtended[];
   variableCosts: VariableCostExtended[];
   fixedCosts: FixedCostExtended[];

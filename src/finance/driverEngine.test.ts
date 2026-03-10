@@ -1,4 +1,5 @@
 import { expect, test, describe } from "bun:test";
+const it = test;
 import { generateRevenueFromDrivers } from "./driverEngine.js";
 import { RevenueStream } from "./types.js";
 
@@ -227,5 +228,36 @@ describe("Driver Engine", () => {
 
     expect(result.monthlyRevenue).toBeUndefined();
     expect(result.basePrice).toBe(5000);
+  });
+});
+import { RevenueStreamExtended } from './types-extended.js';
+
+describe('Extended Driver Engine', () => {
+  it('should calculate SaaS revenue with retention curve', () => {
+    const stream = {
+      id: '1',
+      name: 'Extended SaaS',
+      type: 'subscription',
+      calculationSource: 'drivers',
+      drivers: {
+        model: 'saas',
+        initialUsers: 100,
+        newUsersPerMonth: 10,
+        subscriptionPrice: 20,
+        retentionCurve: [1.0, 0.9, 0.8]
+      }
+    } as unknown as RevenueStreamExtended;
+
+    const streams = generateRevenueFromDrivers([stream as any], 1);
+    const result = streams[0] as unknown as any;
+
+    // Month 0: 100 initial + 10 new = 110. Revenue = 110 * 20 = 2200
+    expect(result.monthlyRevenue[0]).toBeCloseTo(2200);
+
+    // Month 1: initial (100 * 0.9) + month 0 (10 * 0.9) + new (10 * 1.0) = 90 + 9 + 10 = 109. Revenue = 109 * 20 = 2180
+    expect(result.monthlyRevenue[1]).toBeCloseTo(2180);
+
+    // Month 2: initial (100 * 0.8) + month 0 (10 * 0.8) + month 1 (10 * 0.9) + new (10 * 1.0) = 80 + 8 + 9 + 10 = 107. Revenue = 107 * 20 = 2140
+    expect(result.monthlyRevenue[2]).toBeCloseTo(2140);
   });
 });

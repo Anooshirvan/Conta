@@ -11,7 +11,7 @@ import {
   calculateAllDepreciations,
   CapexItem,
 } from './depreciation.js';
-import { generateRevenueFromDrivers } from './driverEngine.js';
+import { generateRevenueFromDrivers, applyScenarioOverrides } from './driverEngine.js';
 
 /**
  * Main financial engine - generates all financial statements
@@ -23,9 +23,13 @@ export function generateFinancialModel(
 ): ModelOutput {
   // Pre-process scenario with drivers layer if any
   const projectionYears = Math.ceil(totalMonths / 12);
+  // 1. Apply overrides
+  const overriddenScenario = applyScenarioOverrides(scenario);
+
+  // 2. Process drivers
   const processedScenario: ScenarioData = {
-    ...scenario,
-    revenueStreams: generateRevenueFromDrivers(scenario.revenueStreams, projectionYears)
+    ...overriddenScenario,
+    revenueStreams: generateRevenueFromDrivers(overriddenScenario.revenueStreams, projectionYears)
   };
 
   // Calculate depreciation schedules first

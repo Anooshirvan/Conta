@@ -135,8 +135,19 @@ export interface CapexItem {
   atecoCode?: string;
 }
 
+
+export interface DriverOverrides {
+  growthRate?: number;
+  churnRate?: number;
+  traffic?: number;
+  conversionRate?: number;
+  price?: number;
+  marketingSpend?: number;
+}
+
 export interface ScenarioData {
   name: string;
+  driverOverrides?: DriverOverrides;
   revenueStreams: RevenueStream[];
   costs: CostItem[];
   purchases: CostItem[];
@@ -299,6 +310,11 @@ export interface KPIs {
   roe: number; // Return on equity (percentage)
   currentRatio: number;
   debtToEquity: number;
+  // Unit Economics
+  cac?: number;
+  ltv?: number;
+  paybackPeriod?: number;
+  contributionMargin?: number;
 }
 
 export interface ModelOutput {
