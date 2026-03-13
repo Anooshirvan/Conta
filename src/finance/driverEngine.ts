@@ -11,17 +11,27 @@ import {
 } from './types.js';
 
 export function calculateUsersRevenue(stream: RevenueStream, projectionYears: number): RevenueStream {
-  if (!stream.drivers || stream.drivers.model !== 'users') return stream;
-  const drivers: UsersDrivers = stream.drivers;
+  if (!stream.drivers || (stream.drivers.model !== 'users' && stream.drivers.model !== 'saas')) return stream;
+  const drivers: UsersDrivers | SaaSDrivers = stream.drivers;
 
   const totalMonths = projectionYears * 12;
   const monthlyRevenue = new Array(totalMonths).fill(0);
   const yearlyRevenue = new Array(projectionYears).fill(0);
 
-  let activeUsers = drivers.startingUsers || 0;
+  let activeUsers = (drivers as UsersDrivers).startingUsers || 0;
   let currentMonthlyNewUsers = drivers.monthlyNewUsers || 0;
   const churnRate = (drivers.churnRate || 0) / 100;
-  const pricePerUser = drivers.pricePerUser || 0;
+
+  // Handling legacy saas where plans might exist instead of single pricePerUser
+  let pricePerUser = 0;
+  if (drivers.model === 'saas' && (drivers as SaaSDrivers).plans && (drivers as SaaSDrivers).plans.length > 0) {
+    // Average price if plans exist (simplified legacy fallback)
+    const plans = (drivers as SaaSDrivers).plans;
+    pricePerUser = plans.reduce((acc, p) => acc + (p.price * (p.share / 100)), 0);
+  } else {
+    pricePerUser = (drivers as UsersDrivers).pricePerUser || 0;
+  }
+
   const annualGrowthRate = (drivers.annualGrowthRate || 0) / 100;
 
   for (let month = 0; month < totalMonths; month++) {
@@ -44,8 +54,8 @@ export function calculateUsersRevenue(stream: RevenueStream, projectionYears: nu
 }
 
 export function calculateTrafficRevenue(stream: RevenueStream, projectionYears: number): RevenueStream {
-  if (!stream.drivers || stream.drivers.model !== 'traffic') return stream;
-  const drivers: TrafficDrivers = stream.drivers;
+  if (!stream.drivers || (stream.drivers.model !== 'traffic' && stream.drivers.model !== 'ecommerce')) return stream;
+  const drivers: TrafficDrivers | EcommerceDrivers = stream.drivers;
 
   const totalMonths = projectionYears * 12;
   const monthlyRevenue = new Array(totalMonths).fill(0);
@@ -189,82 +199,6 @@ export function calculateCapacityRevenue(stream: RevenueStream, projectionYears:
 }
 
 /**
- * Calculates a standard array of monthly revenues (1 to totalMonths)
- * based on SaaS drivers: monthlyNewUsers, churnRate, and plan distribution.
- */
-export function calculateSaaSRevenue(stream: RevenueStream, projectionYears: number): RevenueStream {
-  if (!stream.drivers || stream.drivers.model !== 'saas') return stream;
-  const drivers: SaaSDrivers = stream.drivers;
-
-  const totalMonths = projectionYears * 12;
-  const monthlyRevenue = new Array(totalMonths).fill(0);
-  const yearlyRevenue = new Array(projectionYears).fill(0);
-
-  let currentMonthlyNewUsers = drivers.monthlyNewUsers || 0;
-  const churnRate = (drivers.churnRate || 0) / 100; // Convert percentage to decimal
-  const annualGrowthRate = (drivers.annualGrowthRate || 0) / 100;
-
-  const plans = drivers.plans || [];
-  const activeUsersPerPlan = plans.map(() => 0);
-
-  for (let month = 0; month < totalMonths; month++) {
-    let currentMonthRevenue = 0;
-
-    if (month > 0 && month % 12 === 0) {
-      currentMonthlyNewUsers = currentMonthlyNewUsers * (1 + annualGrowthRate);
-    }
-
-    for (let p = 0; p < plans.length; p++) {
-      const plan = plans[p];
-      const churnedUsers = activeUsersPerPlan[p] * churnRate;
-      activeUsersPerPlan[p] = Math.max(0, activeUsersPerPlan[p] - churnedUsers);
-      const newUsersForPlan = currentMonthlyNewUsers * (plan.share / 100);
-      activeUsersPerPlan[p] += newUsersForPlan;
-      currentMonthRevenue += activeUsersPerPlan[p] * plan.price;
-    }
-
-    monthlyRevenue[month] = currentMonthRevenue;
-    const yearIndex = Math.floor(month / 12);
-    yearlyRevenue[yearIndex] += currentMonthRevenue;
-  }
-
-  return { ...stream, monthlyRevenue, yearlyRevenue };
-}
-
-/**
- * Calculates monthly revenue based on Ecommerce drivers:
- * monthlyTraffic, conversionRate, and averageOrderValue.
- */
-export function calculateEcommerceRevenue(stream: RevenueStream, projectionYears: number): RevenueStream {
-  if (!stream.drivers || stream.drivers.model !== 'ecommerce') return stream;
-  const drivers: EcommerceDrivers = stream.drivers;
-
-  const totalMonths = projectionYears * 12;
-  const monthlyRevenue = new Array(totalMonths).fill(0);
-  const yearlyRevenue = new Array(projectionYears).fill(0);
-
-  let currentTraffic = drivers.monthlyTraffic || 0;
-  const conversionRate = (drivers.conversionRate || 0) / 100;
-  const aov = drivers.averageOrderValue || 0;
-  const annualGrowthRate = (drivers.annualGrowthRate || 0) / 100;
-
-  for (let month = 0; month < totalMonths; month++) {
-    if (month > 0 && month % 12 === 0) {
-      currentTraffic = currentTraffic * (1 + annualGrowthRate);
-    }
-
-    const orders = currentTraffic * conversionRate;
-    const revenue = orders * aov;
-
-    monthlyRevenue[month] = revenue;
-    const yearIndex = Math.floor(month / 12);
-    yearlyRevenue[yearIndex] += revenue;
-  }
-
-  return { ...stream, monthlyRevenue, yearlyRevenue };
-}
-
-/**
  * Main calculation layer to process all revenue streams.
  */
 export function generateRevenueFromDrivers(
@@ -278,8 +212,10 @@ export function generateRevenueFromDrivers(
 
     switch (stream.drivers.model) {
       case 'users':
+      case 'saas': // Legacy compatibility mapping
         return calculateUsersRevenue(stream, projectionYears);
       case 'traffic':
+      case 'ecommerce': // Legacy compatibility mapping
         return calculateTrafficRevenue(stream, projectionYears);
       case 'transactions':
         return calculateTransactionsRevenue(stream, projectionYears);
@@ -289,10 +225,6 @@ export function generateRevenueFromDrivers(
         return calculateUnitsRevenue(stream, projectionYears);
       case 'capacity':
         return calculateCapacityRevenue(stream, projectionYears);
-      case 'saas':
-        return calculateSaaSRevenue(stream, projectionYears);
-      case 'ecommerce':
-        return calculateEcommerceRevenue(stream, projectionYears);
       default:
         return stream;
     }

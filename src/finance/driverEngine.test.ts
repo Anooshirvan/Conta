@@ -158,7 +158,7 @@ describe("Driver Engine", () => {
     expect(result.monthlyRevenue![0]).toBe(15000);
   });
 
-  test("should correctly calculate legacy SaaS revenue based on active users and churn", () => {
+  test("should correctly calculate legacy SaaS revenue mapped to users driver", () => {
     const stream: RevenueStream = {
       id: "legacy-1",
       name: "Legacy SaaS App",
@@ -186,7 +186,7 @@ describe("Driver Engine", () => {
     expect(result.monthlyRevenue![2]).toBe(2710);
   });
 
-  test("should correctly calculate legacy Ecommerce revenue based on traffic, conversion, AOV", () => {
+  test("should correctly calculate legacy Ecommerce revenue mapped to traffic driver", () => {
     const stream: RevenueStream = {
       id: "legacy-2",
       name: "Legacy Online Store",
