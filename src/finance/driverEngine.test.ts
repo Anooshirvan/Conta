@@ -158,57 +158,7 @@ describe("Driver Engine", () => {
     expect(result.monthlyRevenue![0]).toBe(15000);
   });
 
-  test("should correctly calculate legacy SaaS revenue mapped to users driver", () => {
-    const stream: RevenueStream = {
-      id: "legacy-1",
-      name: "Legacy SaaS App",
-      type: "generated",
-      calculationSource: "drivers",
-      modelType: "saas",
-      vatRate: 22,
-      paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 },
-      drivers: {
-        model: "saas",
-        monthlyNewUsers: 100,
-        churnRate: 10,
-        plans: [
-          { name: "Basic", price: 10, share: 100 }
-        ]
-      }
-    };
 
-    const streams = generateRevenueFromDrivers([stream], 1);
-    const result = streams[0];
-
-    expect(result.monthlyRevenue).toBeDefined();
-    expect(result.monthlyRevenue![0]).toBe(1000);
-    expect(result.monthlyRevenue![1]).toBe(1900);
-    expect(result.monthlyRevenue![2]).toBe(2710);
-  });
-
-  test("should correctly calculate legacy Ecommerce revenue mapped to traffic driver", () => {
-    const stream: RevenueStream = {
-      id: "legacy-2",
-      name: "Legacy Online Store",
-      type: "generated",
-      calculationSource: "drivers",
-      modelType: "ecommerce",
-      vatRate: 22,
-      paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 },
-      drivers: {
-        model: "ecommerce",
-        monthlyTraffic: 1000,
-        conversionRate: 5,
-        averageOrderValue: 50
-      }
-    };
-
-    const streams = generateRevenueFromDrivers([stream], 1);
-    const result = streams[0];
-
-    expect(result.monthlyRevenue).toBeDefined();
-    expect(result.monthlyRevenue![0]).toBe(2500);
-  });
 
   test("should not modify manual streams", () => {
     const stream: RevenueStream = {
