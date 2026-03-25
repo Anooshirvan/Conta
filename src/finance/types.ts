@@ -9,7 +9,7 @@ export interface PaymentTerms {
 
 export type DriverType = 'users' | 'traffic' | 'transactions' | 'clients' | 'units' | 'capacity';
 
-export type DriverConfig = UsersDrivers | TrafficDrivers | TransactionsDrivers | ClientsDrivers | UnitsDrivers | CapacityDrivers | SaaSDrivers | EcommerceDrivers;
+export type DriverConfig = UsersDrivers | TrafficDrivers | TransactionsDrivers | ClientsDrivers | UnitsDrivers | CapacityDrivers;
 
 // Universal Drivers
 
@@ -62,34 +62,12 @@ export interface CapacityDrivers {
   annualGrowthRate?: number; // grows capacity or price? usually growth means more capacity or higher price, here let's assume it grows revenue
 }
 
-// Legacy for compatibility
-
-export interface SaaSDrivers {
-  model: 'saas';
-  monthlyNewUsers: number;
-  churnRate: number;
-  plans: {
-    name: string;
-    price: number;
-    share: number;
-  }[];
-  annualGrowthRate?: number;
-}
-
-export interface EcommerceDrivers {
-  model: 'ecommerce';
-  monthlyTraffic: number;
-  conversionRate: number;
-  averageOrderValue: number;
-  annualGrowthRate?: number;
-}
-
 export interface RevenueStream {
   id: string;
   name: string;
   type: string; // Typically legacy usage, but kept for compatibility
   calculationSource?: 'manual' | 'drivers';
-  modelType?: DriverType | 'saas' | 'ecommerce';
+  modelType?: DriverType;
   drivers?: DriverConfig;
   basePrice?: number;
   growthRate?: number; // Monthly growth rate as percentage
