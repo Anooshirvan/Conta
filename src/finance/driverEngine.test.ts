@@ -158,22 +158,20 @@ describe("Driver Engine", () => {
     expect(result.monthlyRevenue![0]).toBe(15000);
   });
 
-  test("should correctly calculate legacy SaaS revenue mapped to users driver", () => {
+  test("should correctly calculate users driver mimicking legacy SaaS app", () => {
     const stream: RevenueStream = {
-      id: "legacy-1",
+      id: "users-legacy-saas",
       name: "Legacy SaaS App",
       type: "generated",
       calculationSource: "drivers",
-      modelType: "saas",
+      modelType: "users",
       vatRate: 22,
       paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 },
       drivers: {
-        model: "saas",
+        model: "users",
         monthlyNewUsers: 100,
         churnRate: 10,
-        plans: [
-          { name: "Basic", price: 10, share: 100 }
-        ]
+        pricePerUser: 10
       }
     };
 
@@ -186,17 +184,17 @@ describe("Driver Engine", () => {
     expect(result.monthlyRevenue![2]).toBe(2710);
   });
 
-  test("should correctly calculate legacy Ecommerce revenue mapped to traffic driver", () => {
+  test("should correctly calculate traffic driver mimicking legacy Ecommerce", () => {
     const stream: RevenueStream = {
-      id: "legacy-2",
+      id: "traffic-legacy-ecommerce",
       name: "Legacy Online Store",
       type: "generated",
       calculationSource: "drivers",
-      modelType: "ecommerce",
+      modelType: "traffic",
       vatRate: 22,
       paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 },
       drivers: {
-        model: "ecommerce",
+        model: "traffic",
         monthlyTraffic: 1000,
         conversionRate: 5,
         averageOrderValue: 50
