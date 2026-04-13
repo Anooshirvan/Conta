@@ -13,7 +13,7 @@ describe('Exporter', () => {
     const business: BusinessConfig = {
       name: 'Test Company',
       industry: 'Tech',
-      businessModel: 'SaaS',
+      businessModel: 'Users',
       legalForm: 'SRL',
       regime: 'Ordinario',
       region: 'Lombardia',

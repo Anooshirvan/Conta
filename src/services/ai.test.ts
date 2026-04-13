@@ -39,7 +39,7 @@ describe('AIService', () => {
       },
     });
 
-    const result = await AIService.suggestFieldValue('churn', 'SaaS', 'SaaS');
+    const result = await AIService.suggestFieldValue('churn', 'Users', 'Users');
 
     // Result depends on env var initialization which we can't easily control here
     // So we just ensure it doesn't crash
