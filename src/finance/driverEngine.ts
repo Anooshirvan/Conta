@@ -1,7 +1,5 @@
 import {
   RevenueStream,
-  SaaSDrivers,
-  EcommerceDrivers,
   UsersDrivers,
   TrafficDrivers,
   TransactionsDrivers,
@@ -11,26 +9,18 @@ import {
 } from './types.js';
 
 export function calculateUsersRevenue(stream: RevenueStream, projectionYears: number): RevenueStream {
-  if (!stream.drivers || (stream.drivers.model !== 'users' && stream.drivers.model !== 'saas')) return stream;
-  const drivers: UsersDrivers | SaaSDrivers = stream.drivers;
+  if (!stream.drivers || stream.drivers.model !== 'users') return stream;
+  const drivers: UsersDrivers = stream.drivers;
 
   const totalMonths = projectionYears * 12;
   const monthlyRevenue = new Array(totalMonths).fill(0);
   const yearlyRevenue = new Array(projectionYears).fill(0);
 
-  let activeUsers = (drivers as UsersDrivers).startingUsers || 0;
+  let activeUsers = drivers.startingUsers || 0;
   let currentMonthlyNewUsers = drivers.monthlyNewUsers || 0;
   const churnRate = (drivers.churnRate || 0) / 100;
 
-  // Handling legacy saas where plans might exist instead of single pricePerUser
-  let pricePerUser = 0;
-  if (drivers.model === 'saas' && (drivers as SaaSDrivers).plans && (drivers as SaaSDrivers).plans.length > 0) {
-    // Average price if plans exist (simplified legacy fallback)
-    const plans = (drivers as SaaSDrivers).plans;
-    pricePerUser = plans.reduce((acc, p) => acc + (p.price * (p.share / 100)), 0);
-  } else {
-    pricePerUser = (drivers as UsersDrivers).pricePerUser || 0;
-  }
+  let pricePerUser = drivers.pricePerUser || 0;
 
   const annualGrowthRate = (drivers.annualGrowthRate || 0) / 100;
 
@@ -54,8 +44,8 @@ export function calculateUsersRevenue(stream: RevenueStream, projectionYears: nu
 }
 
 export function calculateTrafficRevenue(stream: RevenueStream, projectionYears: number): RevenueStream {
-  if (!stream.drivers || (stream.drivers.model !== 'traffic' && stream.drivers.model !== 'ecommerce')) return stream;
-  const drivers: TrafficDrivers | EcommerceDrivers = stream.drivers;
+  if (!stream.drivers || stream.drivers.model !== 'traffic') return stream;
+  const drivers: TrafficDrivers = stream.drivers;
 
   const totalMonths = projectionYears * 12;
   const monthlyRevenue = new Array(totalMonths).fill(0);
@@ -212,10 +202,8 @@ export function generateRevenueFromDrivers(
 
     switch (stream.drivers.model) {
       case 'users':
-      case 'saas': // Legacy compatibility mapping
         return calculateUsersRevenue(stream, projectionYears);
       case 'traffic':
-      case 'ecommerce': // Legacy compatibility mapping
         return calculateTrafficRevenue(stream, projectionYears);
       case 'transactions':
         return calculateTransactionsRevenue(stream, projectionYears);
