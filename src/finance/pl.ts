@@ -33,31 +33,12 @@ export function calculateMonthlyPL(
     for (const stream of scenario.revenueStreams) {
       let streamRevenue = 0;
       
-      if (stream.type === 'Recurring') {
-        // Get or initialize customer base
-        if (!customerBases.has(stream.id)) {
-          customerBases.set(stream.id, 0);
-        }
-        
-        let customers = customerBases.get(stream.id)!;
-        
-        // Apply growth
-        if (month > 1) {
-          customers = customers * (1 + stream.growthRate / 100);
-        }
-        
-        // Apply churn
-        customers = customers * (1 - stream.churnRate / 100);
-        
-        // Calculate revenue
-        streamRevenue = customers * stream.basePrice;
-        customerBases.set(stream.id, customers);
-      } else if (stream.type === 'One-time') {
-        // One-time revenue (simplified - could be more complex)
-        streamRevenue = stream.basePrice;
+      // Use driver-generated monthly revenue if available
+      if (stream.monthlyRevenue && stream.monthlyRevenue.length >= month) {
+        streamRevenue = stream.monthlyRevenue[month - 1];
       } else {
-        // Other types
-        streamRevenue = stream.basePrice;
+        // Fallback to manual basePrice
+        streamRevenue = stream.basePrice || 0;
       }
       
       revenue += streamRevenue;
