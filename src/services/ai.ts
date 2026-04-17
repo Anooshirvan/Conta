@@ -1,8 +1,9 @@
 
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-// Use environment variable or fallback to the provided key for immediate access
-const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || "AIzaSyATADJb6ww22JNwF_RmXYcZaYnaLDFJEgg";
+// Use environment variable for AI features
+const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
+const IS_DEV = import.meta.env.DEV;
 
 // Initialize the API client
 let genAI: any = null;
@@ -13,10 +14,12 @@ if (API_KEY) {
     genAI = new GoogleGenerativeAI(API_KEY);
     model = genAI.getGenerativeModel({ model: "gemini-1.5-flash-latest" });
   } catch (e) {
-    console.error("Failed to initialize Google Generative AI:", e);
+    if (IS_DEV) {
+      console.warn("AI Service could not be initialized. AI features will be disabled.", e);
+    }
   }
-} else {
-  console.warn("VITE_GEMINI_API_KEY is missing in .env.local");
+} else if (IS_DEV) {
+  console.warn("VITE_GEMINI_API_KEY is missing. AI features will be disabled.");
 }
 
 
