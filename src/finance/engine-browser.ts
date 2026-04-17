@@ -22,7 +22,6 @@ function calculateMonthlyPL(
   depreciationSchedules: import('./depreciation-browser.js').DepreciationSchedule[]
 ): MonthlyPL[] {
   const pl: MonthlyPL[] = [];
-  const customerBases = new Map<string, number>();
   
   // Tax Rates from Business Config or Defaults
   const iresRate = (business.taxes?.iresRate || 24) / 100;
@@ -35,23 +34,8 @@ function calculateMonthlyPL(
     let revenueVAT = 0;
     
     for (const stream of scenario.revenueStreams) {
-      let streamRevenue = 0;
-      
-      if (stream.type === 'Recurring') {
-        if (!customerBases.has(stream.id)) {
-          customerBases.set(stream.id, 0);
-        }
-        
-        let customers = customerBases.get(stream.id)!;
-        if (month > 1) {
-          customers = customers * (1 + stream.growthRate / 100);
-        }
-        customers = customers * (1 - stream.churnRate / 100);
-        streamRevenue = customers * stream.basePrice;
-        customerBases.set(stream.id, customers);
-      } else {
-        streamRevenue = stream.basePrice;
-      }
+      // Use dynamically generated monthlyRevenue array if available, otherwise fallback to basePrice
+      const streamRevenue = stream.monthlyRevenue ? (stream.monthlyRevenue[month - 1] || 0) : (stream.basePrice || 0);
       
       revenue += streamRevenue;
       revenueVAT += streamRevenue * (stream.vatRate / 100);
