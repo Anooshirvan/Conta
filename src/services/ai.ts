@@ -27,6 +27,61 @@ export const AIService = {
   generateStepAdvice: async (stepName: string, businessData: any, currentScenario: any): Promise<string> => {
     if (!model) return "AI service unavailable. Please check API configuration.";
 
+    // Derive a compact, structured description of the step's goal that mirrors docs/operating-model-journeys.md
+    const normalizedStep = stepName.toLowerCase();
+    let stepGoal = "";
+    if (normalizedStep.includes("identità")) {
+      stepGoal = "definire il frame aziendale (modello operativo, forma giuridica, regime fiscale, regione, liquidità iniziale).";
+    } else if (normalizedStep.includes("setup scenari")) {
+      stepGoal = "impostare uno scenario base e alcune varianti (conservative / aggressive) sotto lo stesso frame aziendale.";
+    } else if (normalizedStep.includes("modello entrate") || normalizedStep.includes("ricavi")) {
+      if (businessData.businessModel === "SaaS" || businessData.businessModel === "Marketplace") {
+        stepGoal = "modellare ricavi ricorrenti (MRR) e fee una tantum tipiche di un business SaaS/Marketplace.";
+      } else if (businessData.businessModel === "Ecommerce" || businessData.businessModel === "Retail") {
+        stepGoal = "modellare volumi d'ordine, ticket medio e ricavi per canale (online, negozio, marketplace).";
+      } else if (businessData.businessModel === "Servizi") {
+        stepGoal = "definire progetti e ore fatturabili per un business di servizi professionali.";
+      } else if (businessData.businessModel === "Manifattura" || businessData.businessModel === "Hardware+SW") {
+        stepGoal = "descrivere ricavi per linea prodotto hardware/software o produzione.";
+      } else if (businessData.businessModel === "Ristorante") {
+        stepGoal = "impostare ricavi per sala, asporto e delivery, con ticket medio realistico.";
+      } else {
+        stepGoal = "definire 1-3 stream di ricavo principali in modo semplice e chiaro.";
+      }
+    } else if (normalizedStep.includes("acquisti") || normalizedStep.includes("variabili")) {
+      if (["Ecommerce", "Retail", "Manifattura", "Hardware+SW"].includes(businessData.businessModel)) {
+        stepGoal = "modellare COGS, logistica e altri costi direttamente legati ai volumi di vendita.";
+      } else if (businessData.businessModel === "Ristorante") {
+        stepGoal = "impostare food cost e altri costi variabili di servizio.";
+      } else {
+        stepGoal = "inserire i costi variabili che crescono con i ricavi.";
+      }
+    } else if (normalizedStep.includes("costi fissi")) {
+      stepGoal = "mappare affitti, software, consulenze e altre spese operative ricorrenti.";
+    } else if (normalizedStep.includes("personale")) {
+      stepGoal = "definire il team (ruoli, RAL, mesi di ingresso) e il relativo costo del lavoro.";
+    } else if (normalizedStep.includes("capex")) {
+      stepGoal = "inserire investimenti pluriennali (hardware, arredi, impianti, ecc.) e stimare ammortamenti.";
+    } else if (normalizedStep.includes("capitale circolante")) {
+      if (["Ecommerce", "Retail", "Manifattura", "Hardware+SW"].includes(businessData.businessModel)) {
+        stepGoal = "regolare termini di incasso/pagamento e giorni di magazzino per riflettere il ciclo operativo reale.";
+      } else {
+        stepGoal = "impostare termini di incasso clienti e pagamento fornitori, con eventuale magazzino minimo.";
+      }
+    } else if (normalizedStep.includes("finanziamenti")) {
+      stepGoal = "definire capitale sociale, prestiti e contributi/grant a supporto del piano.";
+    } else if (normalizedStep.includes("tasse")) {
+      if (businessData.regime === "Forfettario") {
+        stepGoal = "impostare un quadro semplificato delle imposte, tenendo conto del regime forfettario.";
+      } else {
+        stepGoal = "impostare aliquote IRES/IRAP e timing pagamenti in regime ordinario.";
+      }
+    } else if (normalizedStep.includes("riclassificazione")) {
+      stepGoal = "verificare come i dati verranno mappati nei template Excel professionali.";
+    } else if (normalizedStep.includes("revisione")) {
+      stepGoal = "fare un controllo finale di coerenza prima di generare il modello completo.";
+    }
+
     try {
       const prompt = `
         You are an expert financial consultant for Italian startups and SMEs.
@@ -37,6 +92,11 @@ export const AIService = {
         - Model: ${businessData.businessModel}
         - Region: ${businessData.region}
         - Cash: €${businessData.initialCash}
+        - Legal form: ${businessData.legalForm}
+        - Tax regime: ${businessData.regime}
+
+        High-level goal of this step:
+        - In this wizard, this step is mainly used to ${stepGoal || "avanzare nel setup del modello finanziario in modo ordinato."}
 
         Detailed Context (Decisions so far):
         - Revenue Streams: ${JSON.stringify(currentScenario.revenueStreams.map((r: any) => ({ name: r.name, price: r.basePrice, type: r.type })))}
@@ -45,8 +105,12 @@ export const AIService = {
         - CAPEX: ${JSON.stringify(currentScenario.capex.map((c: any) => ({ name: c.name, amount: c.amount })))}
         - Financials: Loans=${businessData.loans?.length || 0}, Grants=${businessData.grants?.length || 0}
 
-        Provide concise, actionable advice (max 3 sentences) for this specific step ("${stepName}"), taking into account the user's specific choices above.
-        Highlight common pitfalls or best practices for an Italian ${businessData.businessModel} company in ${businessData.industry}.
+        Provide concise, actionable advice (max 3 sentences) for this specific step ("${stepName}"), taking into account:
+        - the step goal described above,
+        - the operating model (${businessData.businessModel}),
+        - and the user's specific choices.
+
+        Highlight 1–2 common pitfalls or best practices for an Italian ${businessData.businessModel} company in ${businessData.industry}.
         Keep it professional but encouraging. Do not use markdown.
       `;
 
@@ -65,12 +129,29 @@ export const AIService = {
   suggestFieldValue: async (fieldName: string, context: string, businessModel: string): Promise<string> => {
     if (!model) return "";
 
+    // Provide a bit of model-aware guidance in the prompt so the suggestion aligns with the journeys.
+    let modelHint = "";
+    if (businessModel === "SaaS" || businessModel === "Marketplace") {
+      modelHint = "For SaaS/Marketplace, typical monthly churn is 3-8%, gross margins are high, and AR terms are often very short.";
+    } else if (businessModel === "Ecommerce" || businessModel === "Retail") {
+      modelHint = "For Ecommerce/Retail, COGS as % of revenue and inventory days are key; card payments are usually collected immediately.";
+    } else if (businessModel === "Servizi") {
+      modelHint = "For professional services, payment terms of 30-60 days and utilization of staff are important.";
+    } else if (businessModel === "Manifattura" || businessModel === "Hardware+SW") {
+      modelHint = "For manufacturing/hardware, inventory days, supplier payment terms and CAPEX intensity are key.";
+    } else if (businessModel === "Ristorante") {
+      modelHint = "For restaurants, food cost is often 25-35% of revenue and most payments are collected immediately.";
+    }
+
     try {
       const prompt = `
         Act as a data entry assistant for a financial model.
         Task: Suggest a value for the field "${fieldName}".
         Context: The user entered "${context}" (or is related to this).
         Business Model: ${businessModel}.
+
+        Domain hint:
+        ${modelHint}
 
         Return ONLY the suggested value.
         - If numeric (e.g. tax rate, churn %), return just the number.

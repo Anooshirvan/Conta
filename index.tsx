@@ -123,6 +123,79 @@ const StepIndicator = ({ current, total, titles }: { current: number; total: num
   </div>
 );
 
+// High-level helper to derive a short, model-aware description per step.
+// This is intentionally simple and mirrors the journeys in docs/operating-model-journeys.md.
+function getStepDescription(step: number, businessModel: string, regime: string) {
+  const baseByStep: Record<number, string> = {
+    0: "Dati di base e frame legale/contabile per tutti i calcoli.",
+    1: "Definisci scenari base e varianti per il confronto.",
+    2: "Configura come l'azienda genera ricavi nel tempo.",
+    3: "Imposta acquisti e costi variabili legati al volume.",
+    4: "Mappa i costi fissi operativi ricorrenti.",
+    5: "Progetta il team e il costo del lavoro.",
+    6: "Inserisci investimenti pluriennali e ammortamenti.",
+    7: "Regola capitale circolante: incassi, pagamenti, magazzino e IVA.",
+    8: "Imposta capitale, prestiti e contributi.",
+    9: "Configura tasse e principali voci statutarie.",
+    10: "Controlla come i dati verranno mappati nei template Excel.",
+    11: "Fai un ultimo check prima di generare il modello.",
+  };
+
+  const model = businessModel || "Altro";
+
+  if (step === 2) {
+    if (model === "SaaS" || model === "Marketplace") {
+      return "Definisci gli stream di ricavo ricorrente (MRR) e le eventuali fee una tantum.";
+    }
+    if (model === "Ecommerce" || model === "Retail") {
+      return "Imposta i ricavi per canale (online, negozio, marketplace) e ticket medio.";
+    }
+    if (model === "Servizi") {
+      return "Descrivi progetti, ore fatturabili e forfait di consulenza.";
+    }
+    if (model === "Manifattura" || model === "Hardware+SW") {
+      return "Definisci i ricavi per linea prodotto o combinazione hardware+software.";
+    }
+    if (model === "Ristorante") {
+      return "Imposta incassi per sala, asporto e delivery, con ticket medio realistico.";
+    }
+  }
+
+  if (step === 3) {
+    if (model === "Ecommerce" || model === "Retail" || model === "Manifattura" || model === "Hardware+SW") {
+      return "Inserisci acquisti merci, logistica e altri costi direttamente collegati ai volumi di vendita.";
+    }
+    if (model === "Ristorante") {
+      return "Imposta il food cost (acquisti di materie prime) e altri costi variabili di servizio.";
+    }
+  }
+
+  if (step === 5 && model === "Servizi") {
+    return "Definisci il team di consulenti e staff, con RAL e tempistiche di inserimento.";
+  }
+
+  if (step === 7) {
+    if (model === "Ecommerce" || model === "Retail" || model === "Manifattura" || model === "Hardware+SW") {
+      return "Regola termini di incasso/pagamento e giorni di magazzino per riflettere il ciclo operativo reale.";
+    }
+    if (model === "SaaS" || model === "Marketplace" || model === "Servizi") {
+      return "Imposta termini di incasso clienti e pagamento fornitori, tipicamente con poco o nessun magazzino.";
+    }
+    if (model === "Ristorante") {
+      return "Configura incassi prevalentemente immediati e pochi giorni di magazzino per materie prime.";
+    }
+  }
+
+  if (step === 9) {
+    if (regime === "Forfettario") {
+      return "Imposta un quadro semplificato delle imposte tenendo conto del regime forfettario (solo per analisi gestionale).";
+    }
+    return "Imposta aliquote IRES/IRAP e timing di pagamento coerenti con il regime ordinario.";
+  }
+
+  return baseByStep[step] ?? "";
+}
+
 const SectionHeader = ({ icon: Icon, title, description, color = "conta-gold" }: any) => (
   <div className="mb-10 text-center md:text-left">
     <div className="inline-flex items-center space-x-3 mb-3 bg-conta-sand px-4 py-2 rounded-full border border-conta-gold-light/20">
@@ -757,7 +830,11 @@ function App() {
 
         {step === 0 && (
           <div className="animate-fade-in space-y-8">
-            <SectionHeader icon={Building2} title="Identità Aziendale & Impostazioni Contabili" description="Dati di base e frame legale/contabile per tutti i calcoli." />
+            <SectionHeader
+              icon={Building2}
+              title="Identità Aziendale & Impostazioni Contabili"
+              description={getStepDescription(0, business.businessModel, business.regime)}
+            />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <InputGroup label="Nome del Progetto/Azienda">
                 <input className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none transition-all text-conta-coffee font-medium"
@@ -856,7 +933,11 @@ function App() {
 
         {step === 1 && (
           <div className="animate-fade-in space-y-8">
-            <SectionHeader icon={Layers} title="Setup Scenari" description="Definisci scenari base e varianti per il confronto." />
+            <SectionHeader
+              icon={Layers}
+              title="Setup Scenari"
+              description={getStepDescription(1, business.businessModel, business.regime)}
+            />
             <div className="space-y-6">
               <div className="p-6 bg-conta-sand/40 rounded-2xl border border-conta-gold-light/30">
                 <p className="text-xs text-conta-coffee font-bold mb-4 uppercase tracking-widest">Scenari Configurati:</p>
@@ -933,11 +1014,46 @@ function App() {
         {/* ... Steps 2-10 are mostly input fields, I will update their styles in the loop ... */}
         {[2,3,4,5,6].includes(step) && (
              <div className="animate-fade-in space-y-8">
-                {step === 2 && <SectionHeader icon={TrendingUp} title="Configurazione Ricavi" color="green" description="Definisci come l'azienda genera valore." />}
-                {step === 3 && <SectionHeader icon={Wallet} title="Acquisti & Variabili" color="purple" description="Costi diretti, logistica e forniture." />}
-                {step === 4 && <SectionHeader icon={ClipboardCheck} title="Costi Fissi" color="orange" description="Spese operative ricorrenti o una tantum." />}
-                {step === 5 && <SectionHeader icon={Users} title="Personale & HR" color="pink" description="Assunzioni e costi del lavoro." />}
-                {step === 6 && <SectionHeader icon={Briefcase} title="CAPEX & Ammortamenti" color="indigo" description="Asset pluriennali con coefficienti ufficiali italiani." />}
+                {step === 2 && (
+                  <SectionHeader
+                    icon={TrendingUp}
+                    title="Configurazione Ricavi"
+                    color="green"
+                    description={getStepDescription(2, business.businessModel, business.regime)}
+                  />
+                )}
+                {step === 3 && (
+                  <SectionHeader
+                    icon={Wallet}
+                    title="Acquisti & Variabili"
+                    color="purple"
+                    description={getStepDescription(3, business.businessModel, business.regime)}
+                  />
+                )}
+                {step === 4 && (
+                  <SectionHeader
+                    icon={ClipboardCheck}
+                    title="Costi Fissi"
+                    color="orange"
+                    description={getStepDescription(4, business.businessModel, business.regime)}
+                  />
+                )}
+                {step === 5 && (
+                  <SectionHeader
+                    icon={Users}
+                    title="Personale & HR"
+                    color="pink"
+                    description={getStepDescription(5, business.businessModel, business.regime)}
+                  />
+                )}
+                {step === 6 && (
+                  <SectionHeader
+                    icon={Briefcase}
+                    title="CAPEX & Ammortamenti"
+                    color="indigo"
+                    description={getStepDescription(6, business.businessModel, business.regime)}
+                  />
+                )}
 
                 {/* Render Logic for List Items (Generic for simplicity in this rewrite) */}
                 {step === 2 && currentScenario.revenueStreams.map((rs, idx) => {
@@ -1421,7 +1537,12 @@ function App() {
 
         {step === 7 && (
           <div className="animate-fade-in space-y-8">
-            <SectionHeader icon={RefreshCw} title="Capitale Circolante" color="teal" description="Gestione crediti, debiti, inventario e IVA." />
+            <SectionHeader
+              icon={RefreshCw}
+              title="Capitale Circolante"
+              color="teal"
+              description={getStepDescription(7, business.businessModel, business.regime)}
+            />
             {/* Same logic but updated colors */}
             <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
               <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Crediti Clienti (AR)</h3>
@@ -1455,7 +1576,12 @@ function App() {
 
         {step === 8 && (
           <div className="animate-fade-in space-y-8">
-            <SectionHeader icon={DollarSign} title="Finanziamenti & Equity" color="amber" description="Capitale sociale, prestiti e contributi." />
+            <SectionHeader
+              icon={DollarSign}
+              title="Finanziamenti & Equity"
+              color="amber"
+              description={getStepDescription(8, business.businessModel, business.regime)}
+            />
             <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
               <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Capitale Sociale</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1495,7 +1621,12 @@ function App() {
 
         {step === 9 && (
           <div className="animate-fade-in space-y-8">
-            <SectionHeader icon={Receipt} title="Tasse & Voci Statutarie" color="red" description="IRES, IRAP e altre imposte." />
+            <SectionHeader
+              icon={Receipt}
+              title="Tasse & Voci Statutarie"
+              color="red"
+              description={getStepDescription(9, business.businessModel, business.regime)}
+            />
             <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <InputGroup label="IRES (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).iresRate || 24} onChange={e => setBusiness({ ...business, iresRate: Number(e.target.value) } as any)} placeholder="24" /></InputGroup>
@@ -1521,7 +1652,12 @@ function App() {
 
         {step === 10 && (
           <div className="animate-fade-in space-y-8">
-            <SectionHeader icon={FileText} title="Riclassificazione & Mapping" color="slate" description="Configurazione per l'export Excel." />
+            <SectionHeader
+              icon={FileText}
+              title="Riclassificazione & Mapping"
+              color="slate"
+              description={getStepDescription(10, business.businessModel, business.regime)}
+            />
             <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
               <div className="text-sm text-stone-600 space-y-4 font-medium leading-relaxed">
                 <p>Il sistema genererà un report professionale completo.</p>
@@ -1541,7 +1677,11 @@ function App() {
 
         {step === 11 && (
           <div className="animate-fade-in space-y-10">
-            <SectionHeader icon={Landmark} title="Revisione Finale" description="Verifica i dati prima di generare il report." />
+            <SectionHeader
+              icon={Landmark}
+              title="Revisione Finale"
+              description={getStepDescription(11, business.businessModel, business.regime)}
+            />
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {Object.entries(scenarios).map(([id, s]) => (
                 <div key={id} className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta">

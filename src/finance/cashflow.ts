@@ -106,13 +106,28 @@ export function calculateMonthlyCashflow(
     // Personnel payments (typically paid in the same month)
     const personnelPaid = pl.personnelTotal;
     
-    // Tax payments (paid in following month, simplified)
+    // Tax payments (timing can be monthly accrual or annual settlement)
     let taxesPaid = 0;
-    if (month > 1) {
-      taxesPaid = taxPayables[month - 1] || 0;
+    const paymentTiming = (business.taxes && business.taxes.paymentTiming) || "annual-settlement";
+
+    if (paymentTiming === "monthly-accrual") {
+      // Pay last month, accrue this month
+      if (month > 1) {
+        taxesPaid = taxPayables[month - 1] || 0;
+      }
+      taxPayables[month] = pl.taxes;
+    } else {
+      // Annual settlement: accrue during the year, pay in the first month of next year
+      const yearIndex = Math.floor((month - 1) / 12);
+      const firstMonthOfNextYear = yearIndex * 12 + 13;
+
+      taxPayables[month] = (taxPayables[month] || 0) + pl.taxes;
+
+      if (month === firstMonthOfNextYear && month <= totalMonths) {
+        taxesPaid = taxPayables[month] || 0;
+        taxPayables[month] = 0;
+      }
     }
-    // Accrue current month taxes
-    taxPayables[month] = pl.taxes;
     
     const operatingCashflow = revenueCollected - costsPaid - personnelPaid - taxesPaid;
     

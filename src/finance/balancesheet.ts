@@ -63,11 +63,23 @@ export function calculateAnnualBalanceSheet(
     cumulativeDepreciation += yearDepreciation;
     cumulativeRetainedEarnings += yearNetIncome;
     
-    // Simplified receivables/payables (based on payment terms)
-    // In reality, these would be calculated from actual payment timing
-    cumulativeReceivables = yearRevenue * 0.1; // Assume 10% of revenue outstanding
-    cumulativePayables = yearCosts * 0.15; // Assume 15% of costs outstanding
-    cumulativeTaxPayable = yearNetIncome > 0 ? yearNetIncome * 0.24 * 0.5 : 0; // 50% of tax payable
+    // Simplified receivables/payables (based on payment terms and working capital knobs)
+    // In reality, these would be calculated from actual payment timing.
+    const defaultReceivablesRatio = 0.1;
+    const defaultPayablesRatio = 0.15;
+    const arBoost =
+      business.workingCapital && business.workingCapital.ar
+        ? (business.workingCapital.ar.badDebtAllowance ?? 0) / 100
+        : 0;
+    cumulativeReceivables = yearRevenue * (defaultReceivablesRatio + arBoost);
+
+    cumulativePayables = yearCosts * defaultPayablesRatio;
+
+    const configuredTaxRate =
+      (business.taxes && (business.taxes.iresRate ?? business.taxes.ires ?? null)) ??
+      null;
+    const effectiveTaxRate = configuredTaxRate !== null ? configuredTaxRate / 100 : 0.24;
+    cumulativeTaxPayable = yearNetIncome > 0 ? yearNetIncome * effectiveTaxRate * 0.5 : 0;
     
     // Get cash at end of year
     const endMonthCashflow = monthlyCashflow[endMonth - 1];

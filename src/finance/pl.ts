@@ -150,8 +150,11 @@ export function calculateMonthlyPL(
     // Calculate EBIT (after depreciation)
     const ebit = ebitda - depreciation;
     
-    // Calculate taxes (simplified - Italian corporate tax ~24% on profit)
-    const taxRate = 0.24; // 24% corporate tax
+    // Calculate taxes (still simplified, but allow overrides from BusinessConfig.taxes)
+    const configuredRate =
+      (business.taxes && (business.taxes.iresRate ?? business.taxes.ires ?? null)) ??
+      null;
+    const taxRate = configuredRate !== null ? configuredRate / 100 : 0.24; // default 24%
     const taxableIncome = Math.max(0, ebit); // Only tax on positive income
     const taxes = taxableIncome * taxRate;
     
