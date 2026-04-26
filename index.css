@@ -5,13 +5,13 @@
 @tailwind utilities;
 
 :root {
-  --conta-cream: #0B0C10;
-  --conta-coffee: #E6ECF3;
-  --conta-coffee-light: #9AA5B1;
+  --conta-cream: #F5F7FB;
+  --conta-coffee: #0B0C10;
+  --conta-coffee-light: #334155;
   --conta-gold: #6EF7B7;
-  --conta-gold-light: #1F2937;
-  --conta-sand: #111827;
-  --conta-surface: #151A21;
+  --conta-gold-light: #CFFBE7;
+  --conta-sand: #EAF0F7;
+  --conta-surface: #FFFFFF;
   --conta-tertiary: #D97706;
   --conta-neutral: #0B0C10;
 }
@@ -39,11 +39,11 @@ h1, h2, h3, .font-display {
 .border-conta-gold { border-color: var(--conta-gold); }
 .border-conta-sand { border-color: var(--conta-sand); }
 
-.glass { background: rgba(21, 26, 33, 0.92); backdrop-filter: blur(10px); }
+.glass { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); }
 .tab-active { border-bottom: 2px solid var(--conta-gold); color: var(--conta-gold); }
 
 .shadow-conta {
-  box-shadow: 0 8px 30px -8px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 12px 32px -16px rgba(15, 23, 42, 0.25);
 }
 
 .card-hover {
@@ -51,7 +51,7 @@ h1, h2, h3, .font-display {
 }
 .card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 35px -10px rgba(110, 247, 183, 0.25);
+  box-shadow: 0 16px 36px -14px rgba(15, 23, 42, 0.28);
 }
 
 /* Animations */
@@ -63,7 +63,7 @@ h1, h2, h3, .font-display {
   width: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--conta-sand);
+  background: #E2E8F0;
 }
 ::-webkit-scrollbar-thumb {
   background: #334155;

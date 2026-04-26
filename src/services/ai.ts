@@ -8,11 +8,12 @@ const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || "AIzaSyATADJb6ww22JNwF_Rm
 // Initialize the API client
 let genAI: any = null;
 let model: any = null;
+const GEMINI_MODEL = import.meta.env.VITE_GEMINI_MODEL || "gemini-1.5-flash";
 
 if (API_KEY) {
   try {
     genAI = new GoogleGenerativeAI(API_KEY);
-    model = genAI.getGenerativeModel({ model: "gemini-1.5-flash-latest" });
+    model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
   } catch (e) {
     console.error("Failed to initialize Google Generative AI:", e);
   }
@@ -135,7 +136,7 @@ export const AIService = {
         stepNumber: tracking?.stepNumber,
         businessModel: businessData?.businessModel,
         tokensUsed: tokens || undefined,
-        modelUsed: "gemini-1.5-flash-latest",
+        modelUsed: GEMINI_MODEL,
         durationMs: Date.now() - start,
         success: true,
       });
@@ -202,7 +203,7 @@ export const AIService = {
         stepNumber: tracking?.stepNumber,
         businessModel,
         tokensUsed: tokens || undefined,
-        modelUsed: "gemini-1.5-flash-latest",
+        modelUsed: GEMINI_MODEL,
         durationMs: Date.now() - start,
         success: true,
       });
@@ -257,7 +258,7 @@ export const AIService = {
         stepNumber: tracking?.stepNumber,
         businessModel: tracking?.businessModel,
         tokensUsed: tokens || undefined,
-        modelUsed: "gemini-1.5-flash-latest",
+        modelUsed: GEMINI_MODEL,
         durationMs: Date.now() - start,
         success: true,
       });
@@ -313,7 +314,7 @@ export const AIService = {
           stepNumber: tracking?.stepNumber,
           businessModel: tracking?.businessModel,
           tokensUsed: tokens || undefined,
-          modelUsed: "gemini-1.5-flash-latest",
+          modelUsed: GEMINI_MODEL,
           durationMs: Date.now() - start,
           success: true,
         });
