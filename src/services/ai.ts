@@ -4,6 +4,8 @@ import { trackUsage } from "../lib/usage";
 
 // Use environment variable or fallback to the provided key for immediate access
 const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || "AIzaSyATADJb6ww22JNwF_RmXYcZaYnaLDFJEgg";
+const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY;
+const GROQ_MODEL = import.meta.env.VITE_GROQ_MODEL || "llama-3.1-8b-instant";
 
 // Initialize the API client
 let genAI: any = null;
@@ -30,26 +32,69 @@ function isModelNotFoundError(error: unknown): boolean {
 }
 
 async function generateContentWithFallback(prompt: string): Promise<{ result: any; modelName: string }> {
-  if (!genAI) throw new Error("AI service unavailable. Missing Gemini client.");
+  if (!genAI && !GROQ_API_KEY) throw new Error("AI service unavailable. Missing Gemini and Groq clients.");
 
   let lastError: unknown = null;
   const modelsToTry = Array.from(new Set(GEMINI_FALLBACK_MODELS));
-  for (const candidateModel of modelsToTry) {
-    try {
-      const candidate = genAI.getGenerativeModel({ model: candidateModel });
-      const result = await candidate.generateContent(prompt);
-      model = candidate;
-      activeModelName = candidateModel;
-      return { result, modelName: candidateModel };
-    } catch (error) {
-      lastError = error;
-      if (!isModelNotFoundError(error)) {
-        throw error;
+  if (genAI) {
+    for (const candidateModel of modelsToTry) {
+      try {
+        const candidate = genAI.getGenerativeModel({ model: candidateModel });
+        const result = await candidate.generateContent(prompt);
+        model = candidate;
+        activeModelName = candidateModel;
+        return { result, modelName: candidateModel };
+      } catch (error) {
+        lastError = error;
+        if (!isModelNotFoundError(error)) {
+          throw error;
+        }
       }
     }
   }
 
-  throw lastError ?? new Error("No compatible Gemini model available for generateContent.");
+  if (GROQ_API_KEY) {
+    const groqText = await callGroqText([{ role: "user", content: prompt }]);
+    return {
+      result: {
+        response: {
+          text: () => groqText.text,
+          usageMetadata: {
+            promptTokenCount: groqText.usage?.prompt_tokens ?? 0,
+            candidatesTokenCount: groqText.usage?.completion_tokens ?? 0,
+          },
+        },
+      },
+      modelName: `groq:${GROQ_MODEL}`,
+    };
+  }
+
+  throw lastError ?? new Error("No compatible AI model available for generateContent.");
+}
+
+async function callGroqText(messages: Array<{ role: "system" | "user" | "assistant"; content: string }>): Promise<{ text: string; usage?: any }> {
+  if (!GROQ_API_KEY) throw new Error("Groq API key missing.");
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${GROQ_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model: GROQ_MODEL,
+      messages,
+      temperature: 0.3,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Groq API error (${response.status}): ${errorText}`);
+  }
+
+  const data = await response.json();
+  const text = data?.choices?.[0]?.message?.content ?? "";
+  return { text, usage: data?.usage };
 }
 
 
@@ -317,45 +362,69 @@ export const AIService = {
    * Chat interface for general Q&A.
    */
   chatWithAI: async (message: string, history: { role: string; parts: { text: string }[] }[] = [], tracking?: { projectId?: string; userId?: string; stepNumber?: number; businessModel?: string }): Promise<string> => {
-    if (!model) return "AI service unavailable.";
+    if (!model && !GROQ_API_KEY) return "AI service unavailable.";
 
     try {
         const start = Date.now();
         let result: any = null;
         let modelNameUsed = activeModelName;
         let lastError: unknown = null;
-        for (const candidateModel of Array.from(new Set(GEMINI_FALLBACK_MODELS))) {
-          try {
-            const candidate = genAI.getGenerativeModel({ model: candidateModel });
-            const chat = candidate.startChat({
-              history: [
-                {
-                  role: "user",
-                  parts: [{ text: "You are 'Contabile AI', a smart financial assistant for Italian businesses. Help with business plans, taxes (IRES/IRAP), VAT (IVA), and Excel modeling. Be concise." }],
-                },
-                {
-                  role: "model",
-                  parts: [{ text: "Understood. I am Contabile AI, ready to assist with Italian financial planning." }],
-                },
-                ...history
-              ],
-            });
-            result = await chat.sendMessage(message);
-            model = candidate;
-            activeModelName = candidateModel;
-            modelNameUsed = candidateModel;
-            break;
-          } catch (error) {
-            lastError = error;
-            if (!isModelNotFoundError(error)) {
-              throw error;
+        if (genAI) {
+          for (const candidateModel of Array.from(new Set(GEMINI_FALLBACK_MODELS))) {
+            try {
+              const candidate = genAI.getGenerativeModel({ model: candidateModel });
+              const chat = candidate.startChat({
+                history: [
+                  {
+                    role: "user",
+                    parts: [{ text: "You are 'Contabile AI', a smart financial assistant for Italian businesses. Help with business plans, taxes (IRES/IRAP), VAT (IVA), and Excel modeling. Be concise." }],
+                  },
+                  {
+                    role: "model",
+                    parts: [{ text: "Understood. I am Contabile AI, ready to assist with Italian financial planning." }],
+                  },
+                  ...history
+                ],
+              });
+              result = await chat.sendMessage(message);
+              model = candidate;
+              activeModelName = candidateModel;
+              modelNameUsed = candidateModel;
+              break;
+            } catch (error) {
+              lastError = error;
+              if (!isModelNotFoundError(error)) {
+                throw error;
+              }
             }
           }
         }
-        if (!result) throw (lastError ?? new Error("No compatible Gemini model available for chat."));
-        const response = await result.response;
-        const usage = (result as any)?.response?.usageMetadata ?? (response as any)?.usageMetadata;
-        const tokens = (usage?.promptTokenCount ?? 0) + (usage?.candidatesTokenCount ?? usage?.outputTokenCount ?? 0);
+        let response: any = null;
+        let usage: any = null;
+        if (!result) {
+          if (!GROQ_API_KEY) throw (lastError ?? new Error("No compatible Gemini model available for chat."));
+          const groqResponse = await callGroqText([
+            {
+              role: "system",
+              content: "You are 'Contabile AI', a smart financial assistant for Italian businesses. Help with business plans, taxes (IRES/IRAP), VAT (IVA), and Excel modeling. Be concise.",
+            },
+            ...history.map((h: any) => ({
+              role: h.role === "model" ? "assistant" : "user",
+              content: h.parts?.[0]?.text ?? "",
+            })),
+            { role: "user", content: message },
+          ]);
+          modelNameUsed = `groq:${GROQ_MODEL}`;
+          response = { text: () => groqResponse.text };
+          usage = {
+            promptTokenCount: groqResponse.usage?.prompt_tokens ?? 0,
+            candidatesTokenCount: groqResponse.usage?.completion_tokens ?? 0,
+          };
+        } else {
+          response = await result.response;
+          usage = (result as any)?.response?.usageMetadata ?? (response as any)?.usageMetadata;
+        }
+        const tokens = (usage?.promptTokenCount ?? 0) + (usage?.candidatesTokenCount ?? usage?.completionTokenCount ?? usage?.outputTokenCount ?? 0);
         trackUsage('ai_advisor_step', {
           projectId: AIService.resolveProjectId({ projectId: tracking?.projectId }),
           userId: tracking?.userId,
