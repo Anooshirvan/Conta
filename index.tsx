@@ -2783,10 +2783,25 @@ function App() {
 
     // Layout Wrapper
     return (
-        <div className="grid grid-cols-1 gap-8">
-            <div className="lg:col-span-1">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className={`${step === 12 ? 'lg:col-span-3' : 'lg:col-span-2'}`}>
                 {content}
             </div>
+            {step < 12 && (
+              <aside className="hidden lg:block lg:col-span-1">
+                <div className="sticky top-32 rounded-[2rem] border border-stone-200 bg-white p-6 shadow-conta">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-conta-gold/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-conta-coffee mb-4">
+                    Widget
+                  </div>
+                  <h3 className="text-sm font-black uppercase tracking-wider text-conta-coffee mb-2">
+                    Contabile AI
+                  </h3>
+                  <p className="text-sm text-conta-coffee-light leading-relaxed font-medium">
+                    Contabile AI will be released soon.
+                  </p>
+                </div>
+              </aside>
+            )}
         </div>
     )
   };
