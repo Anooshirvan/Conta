@@ -431,7 +431,7 @@ function normalizeRevenueStream(item: any) {
 
 function normalizeBusiness(input: any) {
   const region = input?.region ?? 'Lombardia';
-  const countryCode = input?.countryCode ?? 'IT';
+  const countryCode = 'IT';
   return {
     ...input,
     id: input?.id ?? generateProjectId(),
@@ -439,7 +439,7 @@ function normalizeBusiness(input: any) {
     countryCode,
     currencyCode: input?.currencyCode ?? 'EUR',
     vatRateDefault: input?.vatRateDefault ?? 0.22,
-    regionOrState: input?.regionOrState ?? (countryCode === 'IT' ? region : ''),
+    regionOrState: input?.regionOrState ?? region,
     taxes: {
       countryCode,
       corporateTaxRate: input?.taxes?.corporateTaxRate ?? 0.24,
@@ -1476,26 +1476,8 @@ function App() {
                   {REGIONS.map(r => <option key={r}>{r}</option>)}
                 </select>
               </InputGroup>
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Paese
-                  <FieldTooltip text="Determina le impostazioni fiscali predefinite (aliquote IVA, IRES, IRAP) e le opzioni di forma giuridica." />
-                </label>
-                <select
-                  value={(business as any).countryCode ?? 'IT'}
-                  onChange={e => setBusiness((b: any) => ({ ...b, countryCode: e.target.value }))}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="IT">🇮🇹 Italia</option>
-                  <option value="DE">🇩🇪 Germania</option>
-                  <option value="FR">🇫🇷 Francia</option>
-                  <option value="ES">🇪🇸 Spagna</option>
-                  <option value="GB">🇬🇧 Regno Unito</option>
-                  <option value="NL">🇳🇱 Paesi Bassi</option>
-                  <option value="CH">🇨🇭 Svizzera</option>
-                  <option value="US">🇺🇸 Stati Uniti</option>
-                  <option value="OTHER">🌍 Altro</option>
-                </select>
+              <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+                Paese operativo: <strong>Italia</strong> (bloccato in questa versione)
               </div>
               <InputGroup label="Anno di Inizio">
                 <input type="number" className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none transition-all text-conta-coffee font-medium"
