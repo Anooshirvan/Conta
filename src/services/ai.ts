@@ -9,16 +9,47 @@ const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || "AIzaSyATADJb6ww22JNwF_Rm
 let genAI: any = null;
 let model: any = null;
 const GEMINI_MODEL = import.meta.env.VITE_GEMINI_MODEL || "gemini-1.5-flash";
+const GEMINI_FALLBACK_MODELS = [GEMINI_MODEL, "gemini-1.5-flash", "gemini-1.5-flash-8b", "gemini-2.0-flash-exp"];
+let activeModelName = GEMINI_MODEL;
 
 if (API_KEY) {
   try {
     genAI = new GoogleGenerativeAI(API_KEY);
     model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
+    activeModelName = GEMINI_MODEL;
   } catch (e) {
     console.error("Failed to initialize Google Generative AI:", e);
   }
 } else {
   console.warn("VITE_GEMINI_API_KEY is missing in .env.local");
+}
+
+function isModelNotFoundError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.includes("is not found") || message.includes("not supported for generateContent") || message.includes("[404");
+}
+
+async function generateContentWithFallback(prompt: string): Promise<{ result: any; modelName: string }> {
+  if (!genAI) throw new Error("AI service unavailable. Missing Gemini client.");
+
+  let lastError: unknown = null;
+  const modelsToTry = Array.from(new Set(GEMINI_FALLBACK_MODELS));
+  for (const candidateModel of modelsToTry) {
+    try {
+      const candidate = genAI.getGenerativeModel({ model: candidateModel });
+      const result = await candidate.generateContent(prompt);
+      model = candidate;
+      activeModelName = candidateModel;
+      return { result, modelName: candidateModel };
+    } catch (error) {
+      lastError = error;
+      if (!isModelNotFoundError(error)) {
+        throw error;
+      }
+    }
+  }
+
+  throw lastError ?? new Error("No compatible Gemini model available for generateContent.");
 }
 
 
@@ -126,7 +157,7 @@ export const AIService = {
         Keep it professional but encouraging. Do not use markdown.
       `;
 
-      const result = await model.generateContent(prompt);
+      const { result, modelName } = await generateContentWithFallback(prompt);
       const response = await result.response;
       const usage = (result as any)?.response?.usageMetadata ?? (response as any)?.usageMetadata;
       const tokens = (usage?.promptTokenCount ?? 0) + (usage?.candidatesTokenCount ?? usage?.outputTokenCount ?? 0);
@@ -136,7 +167,7 @@ export const AIService = {
         stepNumber: tracking?.stepNumber,
         businessModel: businessData?.businessModel,
         tokensUsed: tokens || undefined,
-        modelUsed: GEMINI_MODEL,
+        modelUsed: modelName,
         durationMs: Date.now() - start,
         success: true,
       });
@@ -193,7 +224,7 @@ export const AIService = {
         - If no good suggestion exists, return an empty string.
       `;
 
-      const result = await model.generateContent(prompt);
+      const { result, modelName } = await generateContentWithFallback(prompt);
       const response = await result.response;
       const usage = (result as any)?.response?.usageMetadata ?? (response as any)?.usageMetadata;
       const tokens = (usage?.promptTokenCount ?? 0) + (usage?.candidatesTokenCount ?? usage?.outputTokenCount ?? 0);
@@ -203,7 +234,7 @@ export const AIService = {
         stepNumber: tracking?.stepNumber,
         businessModel,
         tokensUsed: tokens || undefined,
-        modelUsed: GEMINI_MODEL,
+        modelUsed: modelName,
         durationMs: Date.now() - start,
         success: true,
       });
@@ -248,7 +279,7 @@ export const AIService = {
         No markdown, just the JSON.
       `;
 
-      const result = await model.generateContent(prompt);
+      const { result, modelName } = await generateContentWithFallback(prompt);
       const response = await result.response;
       const usage = (result as any)?.response?.usageMetadata ?? (response as any)?.usageMetadata;
       const tokens = (usage?.promptTokenCount ?? 0) + (usage?.candidatesTokenCount ?? usage?.outputTokenCount ?? 0);
@@ -258,7 +289,7 @@ export const AIService = {
         stepNumber: tracking?.stepNumber,
         businessModel: tracking?.businessModel,
         tokensUsed: tokens || undefined,
-        modelUsed: GEMINI_MODEL,
+        modelUsed: modelName,
         durationMs: Date.now() - start,
         success: true,
       });
@@ -290,21 +321,38 @@ export const AIService = {
 
     try {
         const start = Date.now();
-        const chat = model.startChat({
-            history: [
+        let result: any = null;
+        let modelNameUsed = activeModelName;
+        let lastError: unknown = null;
+        for (const candidateModel of Array.from(new Set(GEMINI_FALLBACK_MODELS))) {
+          try {
+            const candidate = genAI.getGenerativeModel({ model: candidateModel });
+            const chat = candidate.startChat({
+              history: [
                 {
-                    role: "user",
-                    parts: [{ text: "You are 'Contabile AI', a smart financial assistant for Italian businesses. Help with business plans, taxes (IRES/IRAP), VAT (IVA), and Excel modeling. Be concise." }],
+                  role: "user",
+                  parts: [{ text: "You are 'Contabile AI', a smart financial assistant for Italian businesses. Help with business plans, taxes (IRES/IRAP), VAT (IVA), and Excel modeling. Be concise." }],
                 },
                 {
-                    role: "model",
-                    parts: [{ text: "Understood. I am Contabile AI, ready to assist with Italian financial planning." }],
+                  role: "model",
+                  parts: [{ text: "Understood. I am Contabile AI, ready to assist with Italian financial planning." }],
                 },
                 ...history
-            ],
-        });
-
-        const result = await chat.sendMessage(message);
+              ],
+            });
+            result = await chat.sendMessage(message);
+            model = candidate;
+            activeModelName = candidateModel;
+            modelNameUsed = candidateModel;
+            break;
+          } catch (error) {
+            lastError = error;
+            if (!isModelNotFoundError(error)) {
+              throw error;
+            }
+          }
+        }
+        if (!result) throw (lastError ?? new Error("No compatible Gemini model available for chat."));
         const response = await result.response;
         const usage = (result as any)?.response?.usageMetadata ?? (response as any)?.usageMetadata;
         const tokens = (usage?.promptTokenCount ?? 0) + (usage?.candidatesTokenCount ?? usage?.outputTokenCount ?? 0);
@@ -314,7 +362,7 @@ export const AIService = {
           stepNumber: tracking?.stepNumber,
           businessModel: tracking?.businessModel,
           tokensUsed: tokens || undefined,
-          modelUsed: GEMINI_MODEL,
+          modelUsed: modelNameUsed,
           durationMs: Date.now() - start,
           success: true,
         });
@@ -330,7 +378,7 @@ export const AIService = {
           errorType: error instanceof Error ? error.message : String(error),
         });
         console.error("AI Chat Error:", error);
-        return "I'm having trouble connecting to my knowledge base right now.";
+        return "Impossibile contattare il servizio AI in questo momento. Riprova tra poco.";
     }
   }
 };
