@@ -17,6 +17,8 @@ import { StorageService } from './src/services/storage';
 import { AIMagicButton } from './src/components/AIMagicButton';
 import { AIService } from './src/services/ai';
 import { AIAdvisorPanel } from './src/components/AIAdvisorPanel';
+import { trackUsage } from './src/lib/usage';
+import { EmptyStatePrompt, FieldTooltip, StageBanner, StepHeader } from './src/components/WizardHelpers';
 
 // --- Types & Interfaces ---
 
@@ -32,8 +34,11 @@ interface RevenueStream {
   name: string;
   type: string;
   basePrice: number;
+  volumeType?: 'users' | 'orders' | 'hours' | 'covers' | 'units' | 'gmv' | 'custom';
+  baseVolume?: number;
   growthRate: number;
   churnRate: number;
+  historicalMonthlyRevenue?: number;
   vatRate: number;
   paymentTerms: PaymentTerms;
 }
@@ -60,6 +65,8 @@ interface PersonnelItem {
   has14th: boolean;
   inpsRate: number;
   tfrRate: number;
+  employerCostMultiplier?: number;
+  bonusMonths?: number;
 }
 
 interface CapexItem {
@@ -101,6 +108,28 @@ interface ModelOutput {
   }[];
 }
 
+interface WizardWarning {
+  id: string;
+  step: number;
+  message: string;
+}
+
+interface BenchmarkResult {
+  query: string;
+  marketContext: string;
+  sourceNote?: string;
+  modelComparison: Array<{
+    metric: string;
+    modelValue: string;
+    benchmarkValue: string;
+    gap: string;
+  }>;
+  positives: string[];
+  redFlags: string[];
+  nextActions: string[];
+  localResources: string[];
+}
+
 // --- Constants ---
 
 const BUSINESS_MODELS = ["SaaS", "Ecommerce", "Servizi", "Manifattura", "Ristorante", "Marketplace", "Hardware+SW", "Retail", "Altro"];
@@ -109,7 +138,17 @@ const REGIONS = ["Abruzzo", "Basilicata", "Calabria", "Campania", "Emilia-Romagn
 
 // --- UI Components ---
 
-const StepIndicator = ({ current, total, titles }: { current: number; total: number; titles: string[] }) => (
+const StepIndicator = ({
+  current,
+  total,
+  titles,
+  warningCounts,
+}: {
+  current: number;
+  total: number;
+  titles: string[];
+  warningCounts?: Record<number, number>;
+}) => (
   <div className="mb-12 px-4">
     <div className="flex items-center justify-between mb-4">
       <span className="text-[10px] font-black text-conta-gold uppercase tracking-[0.2em]">Step {current + 1} di {total}</span>
@@ -117,7 +156,14 @@ const StepIndicator = ({ current, total, titles }: { current: number; total: num
     </div>
     <div className="flex space-x-2">
       {Array.from({ length: total }).map((_, i) => (
-        <div key={i} className={`h-1 flex-1 rounded-full transition-all duration-700 ${i <= current ? 'bg-conta-gold' : 'bg-conta-gold-light/30'}`} />
+        <div key={i} className="relative flex-1">
+          <div className={`h-1 rounded-full transition-all duration-700 ${i <= current ? 'bg-conta-gold' : 'bg-conta-gold-light/30'}`} />
+          {(warningCounts?.[i] ?? 0) > 0 && (
+            <span className="absolute -top-4 right-0 min-w-4 h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-black leading-4 text-center">
+              {warningCounts?.[i]}
+            </span>
+          )}
+        </div>
       ))}
     </div>
   </div>
@@ -348,6 +394,309 @@ export default function Root() {
   );
 }
 
+const DEFAULT_PAYMENT_TERMS: PaymentTerms = { p0: 100, p30: 0, p60: 0, p90: 0 };
+
+function generateProjectId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+}
+
+function normalizePersonnel(item: any): PersonnelItem {
+  const inpsRate = Number(item?.inpsRate ?? 0);
+  const tfrRate = Number(item?.tfrRate ?? 6.86);
+  const has14th = Boolean(item?.has14th);
+  const employerCostMultiplier = item?.employerCostMultiplier ?? (1 + inpsRate / 100 + tfrRate / 100);
+  const bonusMonths = item?.bonusMonths ?? (has14th ? 14 : 13);
+  return {
+    ...item,
+    inpsRate,
+    tfrRate,
+    has14th,
+    employerCostMultiplier,
+    bonusMonths,
+  };
+}
+
+function normalizeRevenueStream(item: any) {
+  return {
+    ...item,
+    volumeType: item?.volumeType ?? 'units',
+    baseVolume: item?.baseVolume ?? 0,
+    vatRate: item?.vatRate ?? 22,
+    paymentTerms: item?.paymentTerms ?? DEFAULT_PAYMENT_TERMS,
+  };
+}
+
+function normalizeBusiness(input: any) {
+  const region = input?.region ?? 'Lombardia';
+  const countryCode = input?.countryCode ?? 'IT';
+  return {
+    ...input,
+    id: input?.id ?? generateProjectId(),
+    businessStage: input?.businessStage ?? 'pre-launch',
+    countryCode,
+    currencyCode: input?.currencyCode ?? 'EUR',
+    vatRateDefault: input?.vatRateDefault ?? 0.22,
+    regionOrState: input?.regionOrState ?? (countryCode === 'IT' ? region : ''),
+    taxes: {
+      countryCode,
+      corporateTaxRate: input?.taxes?.corporateTaxRate ?? 0.24,
+      additionalLevyRate: input?.taxes?.additionalLevyRate ?? 0.039,
+      additionalLevyName: input?.taxes?.additionalLevyName ?? 'IRAP',
+      forfettarioCoefficient: input?.taxes?.forfettarioCoefficient ?? 0.67,
+      forfettarioSubstitutiveRate: input?.taxes?.forfettarioSubstitutiveRate ?? 0.15,
+      paymentCalendar: {
+        firstPaymentMonth: input?.taxes?.paymentCalendar?.firstPaymentMonth ?? 6,
+        secondPaymentMonth: input?.taxes?.paymentCalendar?.secondPaymentMonth ?? 11,
+      },
+      // preserve old and new aliases
+      iresRate: input?.taxes?.iresRate ?? input?.taxes?.ires ?? 24,
+      irapRate: input?.taxes?.irapRate ?? input?.taxes?.irap ?? 3.9,
+      ires: input?.taxes?.ires ?? input?.taxes?.iresRate ?? 24,
+      irap: input?.taxes?.irap ?? input?.taxes?.irapRate ?? 3.9,
+      lossCarryForward: input?.taxes?.lossCarryForward ?? true,
+      paymentTiming: input?.taxes?.paymentTiming ?? 'annual-settlement',
+    },
+  };
+}
+
+function resolveProjectId(business: any) {
+  if (business?.id) return business.id;
+  if (business?.name && business?.startYear) {
+    return `${business.name}_${business.startYear}_${business.startMonth ?? 1}`;
+  }
+  return 'unknown_project';
+}
+
+function getWizardWarnings(business: any, scenarios: Record<string, ScenarioData>): WizardWarning[] {
+  const warnings: WizardWarning[] = [];
+  const scenarioList = Object.values(scenarios ?? {});
+
+  if (!business?.name || !business?.industry) {
+    warnings.push({ id: 'step0-missing-identity', step: 0, message: 'Completa nome azienda e settore per contestualizzare i suggerimenti AI.' });
+  }
+
+  const hasRevenue = scenarioList.some(s => (s.revenueStreams ?? []).length > 0);
+  if (!hasRevenue) {
+    warnings.push({ id: 'step2-no-revenue-streams', step: 2, message: 'Nessuno stream ricavi configurato: aggiungi almeno una linea di entrata.' });
+  }
+
+  const hasPurchases = scenarioList.some(s => (s.purchases ?? []).length > 0);
+  if (!hasPurchases) {
+    warnings.push({ id: 'step3-no-purchases', step: 3, message: 'Mancano acquisti/costi variabili: il margine lordo potrebbe essere sovrastimato.' });
+  }
+
+  const hasFixedCosts = scenarioList.some(s => (s.costs ?? []).length > 0);
+  if (!hasFixedCosts) {
+    warnings.push({ id: 'step4-no-fixed-costs', step: 4, message: 'Nessun costo fisso impostato: verifica che OPEX ricorrenti siano inclusi.' });
+  }
+
+  const hasPersonnel = scenarioList.some(s => (s.personnel ?? []).length > 0);
+  if (!hasPersonnel) {
+    warnings.push({ id: 'step5-no-personnel', step: 5, message: 'Team non configurato: il costo del personale potrebbe essere incompleto.' });
+  }
+
+  const hasCapex = scenarioList.some(s => (s.capex ?? []).length > 0);
+  if (!hasCapex) {
+    warnings.push({ id: 'step6-no-capex', step: 6, message: 'Nessun investimento CAPEX inserito: valuta asset e setup iniziali.' });
+  }
+
+  const hasArTerms = scenarioList.some(s => (s.revenueStreams ?? []).some(rs => (rs.paymentTerms?.p30 ?? 0) + (rs.paymentTerms?.p60 ?? 0) + (rs.paymentTerms?.p90 ?? 0) > 0));
+  const hasApTerms = scenarioList.some(s => (s.purchases ?? []).some(p => (p.paymentTerms?.p30 ?? 0) + (p.paymentTerms?.p60 ?? 0) + (p.paymentTerms?.p90 ?? 0) > 0));
+  if (!hasArTerms || !hasApTerms) {
+    warnings.push({ id: 'step7-working-capital-light', step: 7, message: 'Termini di incasso/pagamento poco dettagliati: il ciclo di cassa può risultare irrealistico.' });
+  }
+
+  if (business?.regime === 'Ordinario') {
+    if ((business as any).iresRate == null || (business as any).irapRate == null) {
+      warnings.push({ id: 'step9-ordinario-tax-rates', step: 9, message: 'Regime ordinario senza IRES/IRAP complete: verifica aliquote fiscali.' });
+    }
+  } else if ((business as any).forfettarioCoefficient == null || (business as any).forfettarioRate == null) {
+    warnings.push({ id: 'step9-forfettario-rates', step: 9, message: 'Regime forfettario senza coefficiente o imposta sostitutiva.' });
+  }
+
+  return warnings;
+}
+
+function getRevenueStreamSuggestions(businessModel: string): string[] {
+  const map: Record<string, string[]> = {
+    SaaS: ['Abbonamento Standard', 'Abbonamento Premium', 'Setup Fee (una tantum)', 'Canone Enterprise'],
+    Ecommerce: ['Shop online diretto', 'Amazon / Marketplace', 'Wholesale B2B', 'Abbonamenti / box'],
+    Servizi: ['Consulenza a giornata', 'Progetto a forfait', 'Retainer mensile', 'Formazione / Workshop'],
+    Manifattura: ['Prodotto Linea A', 'Prodotto Linea B', 'Ricambi / parti', 'Servizio post-vendita'],
+    Ristorante: ['Sala pranzo', 'Sala cena', 'Asporto', 'Delivery', 'Catering / eventi'],
+    Marketplace: ['Commissione su GMV', 'Abbonamento merchant', 'Pubblicità / promoted listing', 'Servizi aggiuntivi merchant'],
+    'Hardware+SW': ['Vendita dispositivo', 'Canone software mensile', 'Servizio / supporto'],
+    Retail: ['Vendite in negozio', 'Vendite online', 'Click & collect', 'Wholesale'],
+    Altro: ['Flusso principale', 'Flusso secondario'],
+  };
+  return map[businessModel] ?? map['Altro'];
+}
+
+type RevenueFieldConfig = {
+  volumeTypeDefault: RevenueStream['volumeType'];
+  basePriceLabel: string;
+  basePriceTooltip: string;
+  baseVolumeLabel: string;
+  baseVolumeTooltip: string;
+  growthRateLabel: string;
+  growthRateTooltip: string;
+  showChurnRate: boolean;
+  churnRateLabel: string;
+  churnRateTooltip: string;
+  historicalLabel: string;
+  historicalTooltip: string;
+};
+
+function getRevenueFieldConfig(businessModel: string): RevenueFieldConfig {
+  const configs: Record<string, RevenueFieldConfig> = {
+    SaaS: {
+      volumeTypeDefault: 'users',
+      basePriceLabel: 'Prezzo mensile per utente (ARPU, €)',
+      basePriceTooltip: 'Quanto paga ogni account o utente al mese. Escludi IVA.',
+      baseVolumeLabel: 'Utenti / account attivi oggi',
+      baseVolumeTooltip: 'Numero di utenti paganti al primo mese del modello. Inserisci 0 se sei in pre-lancio.',
+      growthRateLabel: 'Crescita utenti mensile (%)',
+      growthRateTooltip: 'Nuovi utenti acquisiti al netto del churn. Early stage tipico: 5-15%.',
+      showChurnRate: true,
+      churnRateLabel: 'Churn mensile (%)',
+      churnRateTooltip: '% di utenti che cancellano ogni mese. B2C tipico: 3-8%. B2B: 1-4%.',
+      historicalLabel: 'MRR medio ultimi 12 mesi (€)',
+      historicalTooltip: 'Monthly Recurring Revenue medio degli ultimi 12 mesi. Usato come punto di partenza del modello.',
+    },
+    Ecommerce: {
+      volumeTypeDefault: 'orders',
+      basePriceLabel: 'Valore medio del carrello (AOV, €)',
+      basePriceTooltip: 'Quanto spende in media un cliente per ordine. Escludi IVA e spedizione.',
+      baseVolumeLabel: 'Ordini mensili attuali',
+      baseVolumeTooltip: 'Numero medio di ordini al mese oggi. Inserisci 0 se sei in pre-lancio.',
+      growthRateLabel: 'Crescita ordini mensile (%)',
+      growthRateTooltip: 'Crescita organica tipica: 2-6%. Con marketing attivo: 5-12%.',
+      showChurnRate: false,
+      churnRateLabel: 'Cancellazioni abbonamento (%)',
+      churnRateTooltip: 'Solo per flussi di tipo abbonamento / box.',
+      historicalLabel: 'Fatturato mensile medio ultimi 12 mesi (€)',
+      historicalTooltip: 'Fatturato netto medio mensile (senza IVA) degli ultimi 12 mesi.',
+    },
+    Servizi: {
+      volumeTypeDefault: 'hours',
+      basePriceLabel: 'Tariffa giornaliera media (€/giorno)',
+      basePriceTooltip: 'Tariffa media per giornata di consulenza o per ora × 8. Escludi IVA.',
+      baseVolumeLabel: 'Giorni fatturabili al mese',
+      baseVolumeTooltip: 'Numero di giorni fatturati al mese oggi, per questo flusso.',
+      growthRateLabel: 'Crescita volume mensile (%)',
+      growthRateTooltip: 'Crescita del numero di giorni o progetti fatturati.',
+      showChurnRate: true,
+      churnRateLabel: 'Abbandono clienti retainer/mese (%)',
+      churnRateTooltip: 'Solo per retainer continuativi. Lascia 0 per progetti una tantum.',
+      historicalLabel: 'Fatturato mensile medio ultimi 12 mesi (€)',
+      historicalTooltip: 'Fatturato netto medio mensile degli ultimi 12 mesi per questo tipo di servizio.',
+    },
+    Manifattura: {
+      volumeTypeDefault: 'units',
+      basePriceLabel: 'Prezzo di vendita per unità (€)',
+      basePriceTooltip: 'Prezzo netto per unità venduta, esclusa IVA.',
+      baseVolumeLabel: 'Unità prodotte / vendute al mese',
+      baseVolumeTooltip: 'Volume mensile attuale. Inserisci 0 se sei in pre-lancio.',
+      growthRateLabel: 'Crescita volumi mensile (%)',
+      growthRateTooltip: 'Considera i vincoli di capacità produttiva.',
+      showChurnRate: false,
+      churnRateLabel: '',
+      churnRateTooltip: '',
+      historicalLabel: 'Fatturato mensile medio ultimi 12 mesi (€)',
+      historicalTooltip: 'Fatturato netto medio mensile per questa linea di prodotto.',
+    },
+    Ristorante: {
+      volumeTypeDefault: 'covers',
+      basePriceLabel: 'Scontrino medio per coperto (€)',
+      basePriceTooltip: 'Quanto spende in media ogni cliente incluse bevande. Escludi IVA.',
+      baseVolumeLabel: 'Coperti serviti al giorno (media)',
+      baseVolumeTooltip: 'Media giornaliera di coperti per questo canale (sala, asporto, delivery).',
+      growthRateLabel: 'Crescita coperti mensile (%)',
+      growthRateTooltip: 'Con capienza fissa, la crescita reale viene da prezzi più alti o nuovi canali.',
+      showChurnRate: false,
+      churnRateLabel: '',
+      churnRateTooltip: '',
+      historicalLabel: 'Fatturato mensile medio ultimi 12 mesi per questo canale (€)',
+      historicalTooltip: 'Usa il fatturato reale per sala, asporto o delivery separatamente.',
+    },
+    Marketplace: {
+      volumeTypeDefault: 'gmv',
+      basePriceLabel: 'Commissione media (% sul GMV)',
+      basePriceTooltip: 'Percentuale trattenuta su ogni transazione.',
+      baseVolumeLabel: 'GMV mensile (€) — valore totale transazioni',
+      baseVolumeTooltip: 'Il valore lordo di tutte le transazioni sulla piattaforma al mese.',
+      growthRateLabel: 'Crescita GMV mensile (%)',
+      growthRateTooltip: 'Crescita del volume totale transato sulla piattaforma.',
+      showChurnRate: true,
+      churnRateLabel: 'Abbandono seller mensile (%)',
+      churnRateTooltip: 'Solo per flussi di abbonamento merchant.',
+      historicalLabel: 'GMV mensile medio ultimi 12 mesi (€)',
+      historicalTooltip: 'Valore medio mensile delle transazioni sulla piattaforma negli ultimi 12 mesi.',
+    },
+    'Hardware+SW': {
+      volumeTypeDefault: 'units',
+      basePriceLabel: 'Prezzo di vendita dispositivo (€) / Canone mensile (€)',
+      basePriceTooltip: 'Per hardware: prezzo netto per dispositivo. Per software: canone mensile per licenza.',
+      baseVolumeLabel: 'Unità vendute / licenze attive al mese',
+      baseVolumeTooltip: 'Per hardware: unità vendute al mese. Per software: dispositivi con licenza attiva.',
+      growthRateLabel: 'Crescita mensile (%)',
+      growthRateTooltip: 'Per software, la crescita è legata alle unità hardware vendute.',
+      showChurnRate: true,
+      churnRateLabel: 'Churn licenze mensile (%)',
+      churnRateTooltip: 'Solo per il flusso software.',
+      historicalLabel: 'Fatturato mensile medio ultimi 12 mesi (€)',
+      historicalTooltip: 'Mantieni hardware e software come flussi separati per chiarezza.',
+    },
+    Retail: {
+      volumeTypeDefault: 'orders',
+      basePriceLabel: 'Scontrino medio (€)',
+      basePriceTooltip: 'Valore medio per transazione in negozio o online. Escludi IVA.',
+      baseVolumeLabel: 'Transazioni / mese',
+      baseVolumeTooltip: 'Numero medio di transazioni al mese in questo canale.',
+      growthRateLabel: 'Crescita transazioni mensile (%)',
+      growthRateTooltip: 'Crescita del numero di transazioni.',
+      showChurnRate: false,
+      churnRateLabel: '',
+      churnRateTooltip: '',
+      historicalLabel: 'Fatturato mensile medio ultimi 12 mesi (€)',
+      historicalTooltip: 'Fatturato netto medio mensile per questo canale di vendita.',
+    },
+    Altro: {
+      volumeTypeDefault: 'units',
+      basePriceLabel: 'Prezzo per unità di vendita (€)',
+      basePriceTooltip: 'Prezzo unitario del prodotto o servizio principale.',
+      baseVolumeLabel: 'Volume mensile attuale',
+      baseVolumeTooltip: 'Quantità venduta al mese oggi.',
+      growthRateLabel: 'Crescita mensile (%)',
+      growthRateTooltip: 'Crescita mensile del volume o del valore.',
+      showChurnRate: false,
+      churnRateLabel: 'Abbandono clienti (%)',
+      churnRateTooltip: 'Solo per modelli con clienti ricorrenti.',
+      historicalLabel: 'Fatturato mensile medio ultimi 12 mesi (€)',
+      historicalTooltip: 'Inserisci il fatturato reale come base se hai dati storici.',
+    },
+  };
+  return configs[businessModel] ?? configs['Altro'];
+}
+
+function normalizeScenarios(input: Record<string, ScenarioData>) {
+  const entries = Object.entries(input ?? {});
+  if (entries.length === 0) return input;
+  return Object.fromEntries(
+    entries.map(([id, scenario]) => [
+      id,
+      {
+        ...scenario,
+        revenueStreams: (scenario.revenueStreams ?? []).map(normalizeRevenueStream),
+        personnel: (scenario.personnel ?? []).map(normalizePersonnel),
+      },
+    ])
+  );
+}
+
 function App() {
   const { user, login, logout, consumeCredit, loading: authLoading } = useAuth();
   const [step, setStep] = useState(0);
@@ -357,6 +706,12 @@ function App() {
   const [activeScenarioId, setActiveScenarioId] = useState("s1");
   const [showDashboard, setShowDashboard] = useState(false);
   const [savedSimulations, setSavedSimulations] = useState<any[]>([]);
+  const [dismissedWarningIds, setDismissedWarningIds] = useState<Set<string>>(new Set());
+  const [benchmarkQuery, setBenchmarkQuery] = useState('');
+  const [benchmarkResult, setBenchmarkResult] = useState<BenchmarkResult | null>(null);
+  const [benchmarkLoading, setBenchmarkLoading] = useState(false);
+  const [benchmarkError, setBenchmarkError] = useState<string | null>(null);
+  const [benchmarkAutoTriggered, setBenchmarkAutoTriggered] = useState(false);
 
   // Load simulations when entering dashboard
   useEffect(() => {
@@ -367,8 +722,8 @@ function App() {
 
   // Load a simulation
   const loadSimulation = (sim: any) => {
-      setBusiness(sim.business);
-      setScenarios(sim.scenarios);
+      setBusiness(normalizeBusiness(sim.business));
+      setScenarios(normalizeScenarios(sim.scenarios));
       setStep(0);
       setShowDashboard(false);
       setOutput(null); // Reset output until regenerated
@@ -381,16 +736,18 @@ function App() {
           return;
       }
       const name = prompt("Nome della simulazione:", business.name) || business.name;
+      const normalizedBusiness = normalizeBusiness(business);
+      setBusiness(normalizedBusiness);
       StorageService.saveSimulation(user.id, {
           name,
-          business,
-          scenarios
+          business: normalizedBusiness,
+          scenarios: normalizeScenarios(scenarios)
       });
       alert("Simulazione salvata con successo!");
   };
 
   // Global Config - Extended for 12-step wizard
-  const [business, setBusiness] = useState({
+  const [business, setBusiness] = useState(normalizeBusiness({
     name: "Nuovo Progetto",
     industry: "Tecnologia",
     businessModel: "SaaS",
@@ -444,10 +801,10 @@ function App() {
     },
     provisions: [],
     extraordinaryItems: []
-  });
+  }));
 
   // Dynamic Scenarios state
-  const [scenarios, setScenarios] = useState<Record<string, ScenarioData>>({
+  const [scenarios, setScenarios] = useState<Record<string, ScenarioData>>(normalizeScenarios({
     "s1": {
       name: "Scenario Base",
       revenueStreams: [{ id: 'r1', name: 'Abbonamento Mensile', type: 'Recurring', basePrice: 49, growthRate: 10, churnRate: 5, vatRate: 22, paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 } }],
@@ -460,7 +817,7 @@ function App() {
       personnel: [{ id: 'p1', role: 'Sviluppatore', salary: 35000, count: 1, startMonth: 2, has14th: false, inpsRate: 24, tfrRate: 7.41 }],
       capex: [{ id: 'i1', name: 'Laptops', amount: 5000, usefulLife: 3, depreciationRate: 33.3, purchaseMonth: 1 }]
     }
-  });
+  }));
 
   const steps = [
     "Identità Aziendale",           // Step 1
@@ -478,6 +835,25 @@ function App() {
   ];
 
   const currentScenario = scenarios[activeScenarioId];
+  const wizardWarnings = useMemo(() => getWizardWarnings(business, scenarios), [business, scenarios]);
+  const visibleWarnings = useMemo(
+    () => wizardWarnings.filter((warning) => !dismissedWarningIds.has(warning.id)),
+    [wizardWarnings, dismissedWarningIds]
+  );
+  const warningCountsByStep = useMemo(
+    () =>
+      visibleWarnings.reduce<Record<number, number>>((acc, warning) => {
+        acc[warning.step] = (acc[warning.step] ?? 0) + 1;
+        return acc;
+      }, {}),
+    [visibleWarnings]
+  );
+
+  const stepWarnings = visibleWarnings.filter((warning) => warning.step === step);
+
+  const dismissWarning = (warningId: string) => {
+    setDismissedWarningIds((prev) => new Set([...prev, warningId]));
+  };
 
   const updateCurrentScenario = (updates: Partial<ScenarioData>) => {
     setScenarios(prev => ({
@@ -528,12 +904,21 @@ function App() {
 
     setLoading(true);
     setError(null);
+    const start = Date.now();
     try {
       // Use deterministic financial engine instead of AI (browser-compatible version)
       const { generateMultipleScenarios } = await import('./src/finance/engine-browser.js');
       
       // Generate models for all scenarios
       const engineOutputs = generateMultipleScenarios(scenarios, business, 36);
+      trackUsage('engine_run', {
+        projectId: resolveProjectId(business),
+        userId: user?.id,
+        stepNumber: step,
+        businessModel: business.businessModel,
+        durationMs: Date.now() - start,
+        success: true,
+      });
       
       // Convert engine outputs to display format
       const monthNames = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
@@ -729,6 +1114,15 @@ function App() {
       setOutput(data);
       setStep(steps.length);
     } catch (err: any) {
+      trackUsage('engine_run', {
+        projectId: resolveProjectId(business),
+        userId: user?.id,
+        stepNumber: step,
+        businessModel: business.businessModel,
+        durationMs: Date.now() - start,
+        success: false,
+        errorType: err instanceof Error ? err.message : String(err),
+      });
       console.error('Error generating model:', err);
       setError(`Errore nella generazione del modello: ${err.message || 'Errore sconosciuto'}`);
     } finally {
@@ -743,6 +1137,7 @@ function App() {
     }
     
     setLoading(true);
+    const start = Date.now();
     try {
       // Use the new Professional Exporter
       // This will be created in plan step 4, but we'll link it now assuming it will exist
@@ -773,7 +1168,24 @@ function App() {
       
       // Download the workbook
       await downloadWorkbook(workbook, `${business.name}_CONTA_Report.xlsx`);
+      trackUsage('export_excel', {
+        projectId: resolveProjectId(business),
+        userId: user?.id,
+        stepNumber: step,
+        businessModel: business.businessModel,
+        durationMs: Date.now() - start,
+        success: true,
+      });
     } catch (error: any) {
+      trackUsage('export_excel', {
+        projectId: resolveProjectId(business),
+        userId: user?.id,
+        stepNumber: step,
+        businessModel: business.businessModel,
+        durationMs: Date.now() - start,
+        success: false,
+        errorType: error instanceof Error ? error.message : String(error),
+      });
       console.error('Error exporting Excel:', error);
       alert(`Errore nell'export Excel: ${error.message || 'Errore sconosciuto'}`);
     } finally {
@@ -781,8 +1193,143 @@ function App() {
     }
   };
 
+  const fetchBenchmark = async (queryOverride?: string) => {
+    const query = (queryOverride ?? benchmarkQuery).trim();
+    if (!query) return;
+
+    setBenchmarkLoading(true);
+    setBenchmarkError(null);
+    const start = Date.now();
+    try {
+      const activeOutput = (output as any)?.engineOutputs?.[activeScenarioId];
+      const prompt = [
+        'Rispondi SOLO con JSON valido.',
+        'Obiettivo: benchmark competitivo per PMI italiane.',
+        `Business model: ${business.businessModel}`,
+        `Regime: ${business.regime}`,
+        `Query utente: ${query}`,
+        `Ricavi modello (se disponibili): ${activeOutput?.kpis?.totalRevenue ?? 'n/a'}`,
+        `EBITDA modello (se disponibile): ${activeOutput?.kpis?.ebitda ?? 'n/a'}`,
+        'Formato richiesto:',
+        '{"query":"...", "marketContext":"...", "sourceNote":"...", "modelComparison":[{"metric":"...", "modelValue":"...", "benchmarkValue":"...", "gap":"..."}], "positives":["..."], "redFlags":["..."], "nextActions":["..."], "localResources":["..."]}',
+      ].join('\n');
+
+      const rawResponse = await AIService.chatWithAI(prompt, [], {
+        projectId: resolveProjectId(business),
+        userId: user?.id,
+        stepNumber: 11,
+        businessModel: business.businessModel,
+      });
+
+      const cleaned = rawResponse
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .trim();
+
+      const parsed = JSON.parse(cleaned);
+      const normalized: BenchmarkResult = {
+        query: parsed?.query ?? query,
+        marketContext: parsed?.marketContext ?? 'Nessun contesto disponibile.',
+        sourceNote: parsed?.sourceNote,
+        modelComparison: Array.isArray(parsed?.modelComparison) ? parsed.modelComparison : [],
+        positives: Array.isArray(parsed?.positives) ? parsed.positives : [],
+        redFlags: Array.isArray(parsed?.redFlags) ? parsed.redFlags : [],
+        nextActions: Array.isArray(parsed?.nextActions) ? parsed.nextActions : [],
+        localResources: Array.isArray(parsed?.localResources) ? parsed.localResources : [],
+      };
+      setBenchmarkResult(normalized);
+      setBenchmarkQuery(query);
+      trackUsage('ai_benchmark_search', {
+        projectId: resolveProjectId(business),
+        userId: user?.id,
+        stepNumber: 11,
+        businessModel: business.businessModel,
+        durationMs: Date.now() - start,
+        success: true,
+      });
+    } catch (err: any) {
+      const errorMessage = err instanceof Error ? err.message : 'Risposta benchmark non valida.';
+      setBenchmarkError(errorMessage);
+      trackUsage('ai_benchmark_search', {
+        projectId: resolveProjectId(business),
+        userId: user?.id,
+        stepNumber: 11,
+        businessModel: business.businessModel,
+        durationMs: Date.now() - start,
+        success: false,
+        errorType: errorMessage,
+      });
+    } finally {
+      setBenchmarkLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (step !== 11) return;
+    if (benchmarkAutoTriggered) return;
+    const fallbackQuery = `${business.businessModel} ${business.region} benchmark margini`;
+    setBenchmarkQuery((prev) => prev || fallbackQuery);
+    setBenchmarkAutoTriggered(true);
+    fetchBenchmark(benchmarkQuery || fallbackQuery);
+  }, [step, benchmarkAutoTriggered, business.businessModel, business.region]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (step !== 11 && benchmarkAutoTriggered) {
+      setBenchmarkAutoTriggered(false);
+    }
+  }, [step, benchmarkAutoTriggered]);
+
   const renderStep = () => {
     const isScenarioStep = step > 0 && step < 6;
+    const revenueFieldConfig = getRevenueFieldConfig(business.businessModel);
+    const updateRevenueStream = (streamId: string, updates: Partial<RevenueStream>) => {
+      const next = currentScenario.revenueStreams.map((stream) => (stream.id === streamId ? { ...stream, ...updates } : stream));
+      updateCurrentScenario({ revenueStreams: next });
+    };
+    const addRevenueStream = () => {
+      updateCurrentScenario({
+        revenueStreams: [
+          ...currentScenario.revenueStreams,
+          {
+            id: Date.now().toString(),
+            name: 'Nuovo Servizio',
+            type: 'Sales',
+            basePrice: 0,
+            baseVolume: 0,
+            volumeType: revenueFieldConfig.volumeTypeDefault ?? 'units',
+            growthRate: 0,
+            churnRate: 0,
+            vatRate: 22,
+            paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 },
+          },
+        ],
+      });
+    };
+    const updatePersonnel = (personId: string, updates: Partial<PersonnelItem>) => {
+      updateCurrentScenario({
+        personnel: currentScenario.personnel.map((p) => (p.id === personId ? { ...p, ...updates } : p)),
+      });
+    };
+    const addPersonnel = () => {
+      updateCurrentScenario({
+        personnel: [
+          ...currentScenario.personnel,
+          {
+            id: Date.now().toString(),
+            role: 'Nuova Risorsa',
+            salary: 30000,
+            count: 1,
+            startMonth: 1,
+            has14th: false,
+            inpsRate: 24,
+            tfrRate: 7.41,
+            employerCostMultiplier: 1.3,
+            bonusMonths: 13,
+          },
+        ],
+      });
+    };
 
     const content = (
       <div className="space-y-10">
@@ -828,8 +1375,74 @@ function App() {
           </div>
         )}
 
+        {stepWarnings.length > 0 && (
+          <div className="space-y-3">
+            {stepWarnings.map((warning) => (
+              <div key={warning.id} className="p-4 rounded-xl border border-amber-200 bg-amber-50 flex items-start justify-between gap-4">
+                <div className="flex items-start gap-2 text-amber-800">
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                  <p className="text-sm font-medium">{warning.message}</p>
+                </div>
+                <button
+                  type="button"
+                  className="text-xs font-bold uppercase tracking-wider text-amber-700 hover:text-amber-900"
+                  onClick={() => dismissWarning(warning.id)}
+                >
+                  Chiudi
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
         {step === 0 && (
           <div className="animate-fade-in space-y-8">
+            <StepHeader
+              stepNumber={0}
+              title="Identità Aziendale"
+              subtitle="Definisci il contesto globale della tua attività: modello operativo, regime fiscale e liquidità iniziale."
+              feedsInto="Tutti i passi successivi — questa configurazione è la base del modello."
+              businessStage={(business as any).businessStage ?? 'pre-launch'}
+              businessModel={business.businessModel}
+            />
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                A che punto sei con questa attività?
+                <FieldTooltip text="Questa scelta cambia i valori predefiniti, i consigli AI e le etichette dei campi in tutto il wizard." />
+              </label>
+              <p className="text-xs text-gray-400 mb-3">Seleziona la fase che descrive meglio la tua situazione attuale.</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {([
+                  { value: 'pre-launch', emoji: '🌱', title: 'Pre-lancio', desc: 'Sto pianificando — nessun fatturato ancora. Parto da zero.' },
+                  { value: 'early', emoji: '🚀', title: 'Avvio', desc: 'Ho iniziato da meno di 2 anni. Ho qualche dato reale ma sto ancora crescendo.' },
+                  { value: 'existing', emoji: '🏢', title: 'Attività esistente', desc: 'Ho già fatturato. Uso dati storici come base per le proiezioni.' },
+                ] as const).map((option) => {
+                  const selected = (((business as any).businessStage ?? 'pre-launch') === option.value);
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setBusiness((b: any) => ({ ...b, businessStage: option.value }))}
+                      className={`text-left p-4 rounded-xl border-2 transition-all ${selected ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-white hover:border-gray-300'}`}
+                    >
+                      <div className="text-2xl mb-2">{option.emoji}</div>
+                      <div className={`text-sm font-semibold mb-1 ${selected ? 'text-blue-700' : 'text-gray-800'}`}>{option.title}</div>
+                      <div className="text-xs text-gray-500 leading-relaxed">{option.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <StageBanner
+              businessStage={(business as any).businessStage ?? 'pre-launch'}
+              message={
+                (business as any).businessStage === 'existing'
+                  ? "Stai modellando un'attività esistente — nei passi successivi potrai inserire il fatturato storico reale come punto di partenza."
+                  : (business as any).businessStage === 'early'
+                  ? "Stai modellando un'attività in avvio — usa i dati che hai già e proietta la crescita da lì."
+                  : "Stai pianificando da zero — inserisci obiettivi realistici. L'AI ti aiuterà con range di riferimento."
+              }
+            />
             <SectionHeader
               icon={Building2}
               title="Identità Aziendale & Impostazioni Contabili"
@@ -863,6 +1476,27 @@ function App() {
                   {REGIONS.map(r => <option key={r}>{r}</option>)}
                 </select>
               </InputGroup>
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Paese
+                  <FieldTooltip text="Determina le impostazioni fiscali predefinite (aliquote IVA, IRES, IRAP) e le opzioni di forma giuridica." />
+                </label>
+                <select
+                  value={(business as any).countryCode ?? 'IT'}
+                  onChange={e => setBusiness((b: any) => ({ ...b, countryCode: e.target.value }))}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="IT">🇮🇹 Italia</option>
+                  <option value="DE">🇩🇪 Germania</option>
+                  <option value="FR">🇫🇷 Francia</option>
+                  <option value="ES">🇪🇸 Spagna</option>
+                  <option value="GB">🇬🇧 Regno Unito</option>
+                  <option value="NL">🇳🇱 Paesi Bassi</option>
+                  <option value="CH">🇨🇭 Svizzera</option>
+                  <option value="US">🇺🇸 Stati Uniti</option>
+                  <option value="OTHER">🌍 Altro</option>
+                </select>
+              </div>
               <InputGroup label="Anno di Inizio">
                 <input type="number" className="w-full p-3.5 bg-white border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none transition-all text-conta-coffee font-medium"
                   value={business.startYear} 
@@ -1015,47 +1649,153 @@ function App() {
         {[2,3,4,5,6].includes(step) && (
              <div className="animate-fade-in space-y-8">
                 {step === 2 && (
-                  <SectionHeader
-                    icon={TrendingUp}
-                    title="Configurazione Ricavi"
-                    color="green"
-                    description={getStepDescription(2, business.businessModel, business.regime)}
-                  />
+                  <>
+                    <StepHeader
+                      stepNumber={2}
+                      title="Modello Entrate"
+                      subtitle="Definisci come l'attività genera ricavi: canali, prezzi, volumi e crescita."
+                      feedsInto="Conto economico (ricavi), cashflow (incassi per scadenza), e analisi KPI."
+                      businessStage={(business as any).businessStage ?? 'pre-launch'}
+                      businessModel={business.businessModel}
+                    />
+                    <StageBanner
+                      businessStage={(business as any).businessStage ?? 'pre-launch'}
+                      message={
+                        (business as any).businessStage === 'existing'
+                          ? 'Inserisci il fatturato mensile medio degli ultimi 12 mesi per ogni flusso come punto di partenza, poi applica la crescita attesa.'
+                          : (business as any).businessStage === 'early'
+                          ? 'Hai già qualche dato reale — usa i numeri attuali come base e proietta la crescita da lì.'
+                          : "Stai pianificando da zero — inserisci le tue previsioni di volume e prezzo obiettivo. Usa l'AI per range di riferimento."
+                      }
+                    />
+                    <SectionHeader
+                      icon={TrendingUp}
+                      title="Configurazione Ricavi"
+                      color="green"
+                      description={getStepDescription(2, business.businessModel, business.regime)}
+                    />
+                  </>
                 )}
                 {step === 3 && (
-                  <SectionHeader
-                    icon={Wallet}
-                    title="Acquisti & Variabili"
-                    color="purple"
-                    description={getStepDescription(3, business.businessModel, business.regime)}
-                  />
+                  <>
+                    <StepHeader
+                      stepNumber={3}
+                      title="Acquisti & Costi Variabili"
+                      subtitle="Inserisci i costi direttamente legati ai volumi: materie prime, logistica, fee variabili."
+                      feedsInto="Margine lordo, EBITDA e fabbisogno di cassa operativo."
+                      businessStage={(business as any).businessStage ?? 'pre-launch'}
+                      businessModel={business.businessModel}
+                    />
+                    <StageBanner
+                      businessStage={(business as any).businessStage ?? 'pre-launch'}
+                      message={(business as any).businessStage === 'existing'
+                        ? 'Parti dai costi variabili reali attuali e poi aggiungi ottimizzazioni o variazioni attese.'
+                        : 'Usa ipotesi prudenziali sui costi variabili per evitare margini troppo ottimistici.'}
+                    />
+                    <SectionHeader
+                      icon={Wallet}
+                      title="Acquisti & Variabili"
+                      color="purple"
+                      description={getStepDescription(3, business.businessModel, business.regime)}
+                    />
+                  </>
                 )}
                 {step === 4 && (
-                  <SectionHeader
-                    icon={ClipboardCheck}
-                    title="Costi Fissi"
-                    color="orange"
-                    description={getStepDescription(4, business.businessModel, business.regime)}
-                  />
+                  <>
+                    <StepHeader
+                      stepNumber={4}
+                      title="Costi Fissi Operativi"
+                      subtitle="Definisci i costi ricorrenti indipendenti dal volume: affitti, software, amministrazione."
+                      feedsInto="OPEX ricorrente, EBITDA e punto di pareggio."
+                      businessStage={(business as any).businessStage ?? 'pre-launch'}
+                      businessModel={business.businessModel}
+                    />
+                    <StageBanner
+                      businessStage={(business as any).businessStage ?? 'pre-launch'}
+                      message={(business as any).businessStage === 'existing'
+                        ? 'Verifica i costi fissi correnti e separa eventuali spese straordinarie.'
+                        : 'Inserisci tutti i costi minimi necessari per operare, anche se non ancora sostenuti.'}
+                    />
+                    <SectionHeader
+                      icon={ClipboardCheck}
+                      title="Costi Fissi"
+                      color="orange"
+                      description={getStepDescription(4, business.businessModel, business.regime)}
+                    />
+                  </>
                 )}
                 {step === 5 && (
-                  <SectionHeader
-                    icon={Users}
-                    title="Personale & HR"
-                    color="pink"
-                    description={getStepDescription(5, business.businessModel, business.regime)}
-                  />
+                  <>
+                    <StepHeader
+                      stepNumber={5}
+                      title="Personale & Payroll"
+                      subtitle="Definisci il team, i ruoli, gli stipendi e il piano di assunzioni."
+                      feedsInto="Conto economico (costo del personale), cashflow (uscite mensili) e analisi break-even."
+                      businessStage={(business as any).businessStage ?? 'pre-launch'}
+                      businessModel={business.businessModel}
+                    />
+                    <StageBanner
+                      businessStage={(business as any).businessStage ?? 'pre-launch'}
+                      message={
+                        (business as any).businessStage === 'existing'
+                          ? "Inserisci prima l'organico attuale, poi aggiungi le assunzioni pianificate nei mesi futuri."
+                          : (business as any).businessStage === 'early'
+                          ? "Inserisci il team attuale con il mese di inizio reale, poi pianifica le prossime assunzioni."
+                          : 'Stai pianificando il team di lancio — indica il mese previsto di assunzione per ogni ruolo.'
+                      }
+                    />
+                    <SectionHeader
+                      icon={Users}
+                      title="Personale & HR"
+                      color="pink"
+                      description={getStepDescription(5, business.businessModel, business.regime)}
+                    />
+                  </>
                 )}
                 {step === 6 && (
-                  <SectionHeader
-                    icon={Briefcase}
-                    title="CAPEX & Ammortamenti"
-                    color="indigo"
-                    description={getStepDescription(6, business.businessModel, business.regime)}
-                  />
+                  <>
+                    <StepHeader
+                      stepNumber={6}
+                      title="CAPEX & Ammortamenti"
+                      subtitle="Inserisci investimenti e metodo di ammortamento per ogni asset."
+                      feedsInto="Stato patrimoniale, conto economico e cashflow da investimenti."
+                      businessStage={(business as any).businessStage ?? 'pre-launch'}
+                      businessModel={business.businessModel}
+                    />
+                    <StageBanner
+                      businessStage={(business as any).businessStage ?? 'pre-launch'}
+                      message={(business as any).businessStage === 'existing'
+                        ? 'Inserisci sia nuovi investimenti sia eventuali rinnovi/sostituzioni asset.'
+                        : 'Parti dagli asset essenziali di avvio e distribuisci gli acquisti nei mesi realistici.'}
+                    />
+                    <SectionHeader
+                      icon={Briefcase}
+                      title="CAPEX & Ammortamenti"
+                      color="indigo"
+                      description={getStepDescription(6, business.businessModel, business.regime)}
+                    />
+                  </>
                 )}
 
                 {/* Render Logic for List Items (Generic for simplicity in this rewrite) */}
+                {step === 2 && business.businessModel === 'Hardware+SW' && (
+                  <div className="mb-4 flex items-start gap-2 text-sm bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded-lg">
+                    <span className="shrink-0 mt-0.5">⚠️</span>
+                    <span>
+                      Per Hardware+SW sono consigliati almeno due flussi: uno per la <strong>vendita hardware</strong> e uno per il <strong>canone software</strong>. Tienili separati per un'analisi corretta dei margini.
+                    </span>
+                  </div>
+                )}
+
+                {step === 2 && currentScenario.revenueStreams.length === 0 && (
+                  <EmptyStatePrompt
+                    businessModel={business.businessModel}
+                    stepName="flusso di entrate"
+                    examples={getRevenueStreamSuggestions(business.businessModel).slice(0, 3)}
+                    onAdd={addRevenueStream}
+                  />
+                )}
+
                 {step === 2 && currentScenario.revenueStreams.map((rs, idx) => {
                     const isDriverMode = rs.calculationSource === 'drivers';
                     const drivers = rs.drivers;
@@ -1097,11 +1837,44 @@ function App() {
                            </div>
                         </div>
 
+                        <div className="mb-3">
+                          <label className="block text-xs font-medium text-gray-600 mb-1">
+                            Tipo di volume
+                            <FieldTooltip text="Come si misura il volume che moltiplichi per il prezzo per ottenere i ricavi." />
+                          </label>
+                          <div className="flex flex-wrap gap-1">
+                            {([
+                              { value: 'users', label: 'Utenti' },
+                              { value: 'orders', label: 'Ordini' },
+                              { value: 'hours', label: 'Ore/giorni' },
+                              { value: 'covers', label: 'Coperti' },
+                              { value: 'units', label: 'Unità' },
+                              { value: 'gmv', label: 'GMV' },
+                              { value: 'custom', label: 'Altro' },
+                            ] as const).map((opt) => (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => updateRevenueStream(rs.id, { volumeType: opt.value })}
+                                className={`text-xs px-2 py-1 rounded-full border transition-colors ${
+                                  ((rs as any).volumeType ?? revenueFieldConfig.volumeTypeDefault) === opt.value
+                                    ? 'bg-blue-600 text-white border-blue-600'
+                                    : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
                         {!isDriverMode ? (
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <InputGroup label="Prezzo/ARPU (€)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.basePrice} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], basePrice: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
-                            <InputGroup label="Crescita (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.growthRate} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], growthRate: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
-                            <InputGroup label="Churn Rate (%)">
+                            <InputGroup label={<>{revenueFieldConfig.basePriceLabel}<FieldTooltip text={revenueFieldConfig.basePriceTooltip} /></>}><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.basePrice} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], basePrice: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
+                            <InputGroup label={<>{revenueFieldConfig.baseVolumeLabel}<FieldTooltip text={revenueFieldConfig.baseVolumeTooltip} /></>}><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(rs as any).baseVolume ?? 0} onChange={e => updateRevenueStream(rs.id, { baseVolume: Number(e.target.value) })} /></InputGroup>
+                            <InputGroup label={<>{revenueFieldConfig.growthRateLabel}<FieldTooltip text={revenueFieldConfig.growthRateTooltip} /></>}><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.growthRate} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], growthRate: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} /></InputGroup>
+                            {revenueFieldConfig.showChurnRate && (
+                            <InputGroup label={<>{revenueFieldConfig.churnRateLabel}<FieldTooltip text={revenueFieldConfig.churnRateTooltip} /></>}>
                                 <div className="flex gap-2">
                                   <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={rs.churnRate} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], churnRate: Number(e.target.value) }; updateCurrentScenario({revenueStreams: n})}} />
                                   <AIMagicButton
@@ -1116,6 +1889,7 @@ function App() {
                                   />
                                 </div>
                             </InputGroup>
+                            )}
                         </div>
                         ) : (
                         <div className="space-y-6 bg-conta-cream/30 p-6 rounded-xl border border-conta-gold/10">
@@ -1321,11 +2095,41 @@ function App() {
                             )}
                         </div>
                         )}
+                        {(business as any).businessStage === 'existing' && (
+                          <div className="mb-3">
+                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                              {revenueFieldConfig.historicalLabel}
+                              <FieldTooltip text={revenueFieldConfig.historicalTooltip} />
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              value={(rs as any).historicalMonthlyRevenue ?? ''}
+                              onChange={e =>
+                                updateRevenueStream(rs.id, {
+                                  historicalMonthlyRevenue: e.target.value === '' ? undefined : Number(e.target.value),
+                                } as any)
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              placeholder="es. 8500"
+                            />
+                            <p className="text-xs text-gray-400 mt-1">Questo valore viene usato come punto di partenza reale del modello al mese 0.</p>
+                          </div>
+                        )}
                         <div className="flex flex-wrap gap-4 pt-4 border-t border-stone-100 text-sm">
                             <PaymentTermsInput terms={rs.paymentTerms} onChange={t => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], paymentTerms: t }; updateCurrentScenario({revenueStreams: n})}} />
                         </div>
                     </div>
                 )})}
+
+                {step === 3 && currentScenario.purchases.length === 0 && (
+                  <EmptyStatePrompt
+                    businessModel={business.businessModel}
+                    stepName="acquisto variabile"
+                    examples={business.businessModel === 'Ristorante' ? ['Forniture cucina', 'Bevande', 'Packaging delivery'] : ['Materie prime', 'Commissioni transazioni', 'Logistica']}
+                    onAdd={() => updateCurrentScenario({purchases: [...currentScenario.purchases, { id: Date.now().toString(), name: 'Nuovo Acquisto', amount: 0, type: 'purchase', frequency: 'monthly', category: 'COGS', vatRate: 22, paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 } }]})}
+                  />
+                )}
 
                 {step === 3 && currentScenario.purchases.map((p, idx) => (
                     <div key={p.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
@@ -1362,6 +2166,15 @@ function App() {
                     </div>
                 ))}
 
+                {step === 4 && currentScenario.costs.length === 0 && (
+                  <EmptyStatePrompt
+                    businessModel={business.businessModel}
+                    stepName="costo fisso"
+                    examples={['Affitto', 'Software SaaS', 'Commercialista']}
+                    onAdd={() => updateCurrentScenario({costs: [...currentScenario.costs, { id: Date.now().toString(), name: 'Nuovo Costo Fisso', amount: 0, type: 'fixed', frequency: 'monthly', category: 'Admin', vatRate: 22, paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 } }]})}
+                  />
+                )}
+
                 {step === 4 && currentScenario.costs.map((c, idx) => (
                     <div key={c.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
                          <button onClick={() => updateCurrentScenario({costs: currentScenario.costs.filter(item => item.id !== c.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
@@ -1396,6 +2209,26 @@ function App() {
                     </div>
                 ))}
 
+                {step === 5 && currentScenario.personnel.length === 0 && (
+                  <EmptyStatePrompt
+                    businessModel={business.businessModel}
+                    stepName="ruolo"
+                    examples={
+                      business.businessModel === 'SaaS'
+                        ? ['CTO', 'Backend Dev', 'Sales Rep']
+                        : business.businessModel === 'Servizi'
+                        ? ['Consulente Senior', 'Project Manager', 'Account Manager']
+                        : business.businessModel === 'Ristorante'
+                        ? ['Chef', 'Cameriere', 'Barista']
+                        : business.businessModel === 'Manifattura'
+                        ? ['Operaio linea', 'Responsabile qualità', 'Ingegnere']
+                        : business.businessModel === 'Ecommerce'
+                        ? ['Responsabile magazzino', 'Customer service', 'Marketing manager']
+                        : ['Ruolo principale', 'Supporto', 'Manager']
+                    }
+                    onAdd={addPersonnel}
+                  />
+                )}
                 {step === 5 && currentScenario.personnel.map((p, idx) => (
                     <div key={p.id} className="p-8 border border-stone-100 bg-white rounded-[2rem] shadow-conta space-y-6 relative group card-hover">
                          <button onClick={() => updateCurrentScenario({personnel: currentScenario.personnel.filter(item => item.id !== p.id)})} className="absolute top-6 right-6 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={18}/></button>
@@ -1416,8 +2249,68 @@ function App() {
                                   />
                                 </div>
                             </InputGroup>
-                            <InputGroup label="Mese d'Inizio"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.startMonth} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], startMonth: Number(e.target.value) }; updateCurrentScenario({personnel: n})}} /></InputGroup>
+                            <InputGroup label={<>{(business as any).businessStage === 'existing'
+                              ? "Mese di riferimento (1 = inizio modello)"
+                              : (business as any).businessStage === 'early'
+                              ? "Mese di assunzione (1 = inizio modello)"
+                              : "Mese di assunzione pianificato (1 = lancio)"}<FieldTooltip text="Inserisci mesi futuri per pianificare assunzioni. Es. 6 = assunto al 6° mese del modello." /></>}>
+                              <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.startMonth} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], startMonth: Number(e.target.value) }; updateCurrentScenario({personnel: n})}} />
+                            </InputGroup>
                             <InputGroup label="Conteggio"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={p.count} onChange={e => {const n = [...currentScenario.personnel]; n[idx] = { ...n[idx], count: Number(e.target.value) }; updateCurrentScenario({personnel: n})}} /></InputGroup>
+                            <div className="mb-3">
+                              <label className="block text-xs font-medium text-gray-600 mb-1">
+                                Costo azienda (moltiplicatore)
+                                <FieldTooltip text="Il costo totale per l'azienda è lo stipendio lordo × questo fattore. In Italia tipicamente 1.28-1.33." />
+                              </label>
+                              <input
+                                type="number"
+                                min="1"
+                                max="2"
+                                step="0.01"
+                                value={(p as any).employerCostMultiplier ?? 1.3}
+                                onChange={e => updatePersonnel(p.id, { employerCostMultiplier: Number(e.target.value) } as any)}
+                                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              />
+                              <p className="text-xs text-gray-400 mt-1">
+                                Costo totale mensile stimato:{' '}
+                                <strong>
+                                  €{(((p.salary ?? 0) / ((p as any).bonusMonths ?? 13)) * ((p as any).employerCostMultiplier ?? 1.3)).toLocaleString('it-IT', { maximumFractionDigits: 0 })}
+                                </strong>
+                                /mese
+                              </p>
+                            </div>
+                            <div className="mb-3">
+                              <label className="block text-xs font-medium text-gray-600 mb-1">
+                                Mensilità contrattuali
+                                <FieldTooltip text="In Italia la 13a mensilità è obbligatoria. La 14a dipende dal CCNL." />
+                              </label>
+                              <select
+                                value={(p as any).bonusMonths ?? 13}
+                                onChange={e => updatePersonnel(p.id, { bonusMonths: Number(e.target.value) } as any)}
+                                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              >
+                                <option value={12}>12 mensilità</option>
+                                <option value={13}>13 mensilità (standard Italia)</option>
+                                <option value={14}>14 mensilità (alcuni CCNL)</option>
+                              </select>
+                            </div>
+                            <details className="mb-3">
+                              <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-600 select-none">Impostazioni avanzate (INPS, TFR)</summary>
+                              <div className="mt-2 space-y-2 pl-2 border-l border-gray-100">
+                                <InputGroup label="INPS (%)">
+                                  <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(p as any).inpsRate ?? 24} onChange={e => updatePersonnel(p.id, { inpsRate: Number(e.target.value) } as any)} />
+                                </InputGroup>
+                                <InputGroup label="TFR (%)">
+                                  <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(p as any).tfrRate ?? 7.41} onChange={e => updatePersonnel(p.id, { tfrRate: Number(e.target.value) } as any)} />
+                                </InputGroup>
+                                <InputGroup label="14a mensilità">
+                                  <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(p as any).has14th ? 'yes' : 'no'} onChange={e => updatePersonnel(p.id, { has14th: e.target.value === 'yes' } as any)}>
+                                    <option value="no">No</option>
+                                    <option value="yes">Sì</option>
+                                  </select>
+                                </InputGroup>
+                              </div>
+                            </details>
                         </div>
                     </div>
                 ))}
@@ -1433,7 +2326,12 @@ function App() {
                                   type="button"
                                   onClick={async () => {
                                     if (!c.name) return;
-                                    const analysis = await AIService.analyzeAsset(c.name);
+                                    const analysis = await AIService.analyzeAsset(c.name, {
+                                      projectId: resolveProjectId(business),
+                                      userId: user?.id,
+                                      stepNumber: step,
+                                      businessModel: business.businessModel,
+                                    });
                                     if (analysis) {
                                       const n = [...currentScenario.capex];
                                       n[idx] = {
@@ -1516,12 +2414,31 @@ function App() {
                                   />
                                 </div>
                             </InputGroup>
+                            <InputGroup label="Metodo Ammortamento">
+                              <select
+                                className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none"
+                                value={(c as any).depreciationMethod || 'linear'}
+                                onChange={e => {const n = [...currentScenario.capex]; n[idx] = { ...(n[idx] as any), depreciationMethod: e.target.value }; updateCurrentScenario({capex: n as any});}}
+                              >
+                                <option value="linear">Lineare</option>
+                                <option value="accelerated">Accelerato</option>
+                              </select>
+                            </InputGroup>
                         </div>
                         <div className="text-xs text-conta-coffee-light font-medium flex items-center space-x-2">
                            <Info size={12}/> <span>Il tasso di ammortamento verrà calcolato automaticamente dal coefficiente ufficiale se non specificato.</span>
                         </div>
                     </div>
                 ))}
+
+                {step === 6 && currentScenario.capex.length === 0 && (
+                  <EmptyStatePrompt
+                    businessModel={business.businessModel}
+                    stepName="investimento CAPEX"
+                    examples={['Laptop e hardware', 'Software licenze', 'Arredi ufficio']}
+                    onAdd={() => updateCurrentScenario({capex: [...currentScenario.capex, { id: Date.now().toString(), name: 'Nuovo Asset', amount: 0, usefulLife: 5, depreciationRate: undefined as any, purchaseMonth: 1 }]})}
+                  />
+                )}
 
                 <button onClick={() => {
                     if (step===2) updateCurrentScenario({revenueStreams: [...currentScenario.revenueStreams, { id: Date.now().toString(), name: 'Nuovo Servizio', type: 'Sales', basePrice: 0, growthRate: 0, churnRate: 0, vatRate: 22, paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 } }]});
@@ -1537,12 +2454,45 @@ function App() {
 
         {step === 7 && (
           <div className="animate-fade-in space-y-8">
+            <StepHeader
+              stepNumber={7}
+              title="Capitale Circolante"
+              subtitle="Configura tempi di incasso/pagamento e impatto magazzino sul ciclo di cassa."
+              feedsInto="Cash conversion cycle e fabbisogno finanziario operativo."
+              businessStage={(business as any).businessStage ?? 'pre-launch'}
+              businessModel={business.businessModel}
+            />
+            <StageBanner
+              businessStage={(business as any).businessStage ?? 'pre-launch'}
+              message={(business as any).businessStage === 'existing'
+                ? 'Usa i termini medi reali di clienti e fornitori per ottenere un DSO/DPO affidabile.'
+                : 'Anche con pochi dati, imposta termini realistici per evitare stime di cassa troppo ottimistiche.'}
+            />
             <SectionHeader
               icon={RefreshCw}
               title="Capitale Circolante"
               color="teal"
               description={getStepDescription(7, business.businessModel, business.regime)}
             />
+            {(() => {
+              const avgDays = (terms: PaymentTerms) => ((terms.p30 ?? 0) * 30 + (terms.p60 ?? 0) * 60 + (terms.p90 ?? 0) * 90) / 100;
+              const dso = currentScenario.revenueStreams.length
+                ? currentScenario.revenueStreams.reduce((sum, rs) => sum + avgDays(rs.paymentTerms), 0) / currentScenario.revenueStreams.length
+                : 0;
+              const dpo = currentScenario.purchases.length
+                ? currentScenario.purchases.reduce((sum, p) => sum + avgDays(p.paymentTerms), 0) / currentScenario.purchases.length
+                : 0;
+              const dio = (business as any).inventoryDays ?? 0;
+              const ccc = dso + dio - dpo;
+              return (
+                <div className="p-5 rounded-2xl bg-conta-sand/40 border border-conta-gold-light/20">
+                  <p className="text-xs font-black uppercase tracking-widest text-conta-coffee mb-2">Sintesi ciclo circolante</p>
+                  <p className="text-sm text-conta-coffee-light font-medium">
+                    DSO {dso.toFixed(1)} giorni · DPO {dpo.toFixed(1)} giorni · DIO {Number(dio).toFixed(1)} giorni · <strong>CCC {ccc.toFixed(1)} giorni</strong>
+                  </p>
+                </div>
+              );
+            })()}
             {/* Same logic but updated colors */}
             <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
               <h3 className="font-black text-conta-coffee uppercase text-xs tracking-wider">Crediti Clienti (AR)</h3>
@@ -1628,24 +2578,50 @@ function App() {
               description={getStepDescription(9, business.businessModel, business.regime)}
             />
             <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InputGroup label="IRES (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).iresRate || 24} onChange={e => setBusiness({ ...business, iresRate: Number(e.target.value) } as any)} placeholder="24" /></InputGroup>
-                <InputGroup label="IRAP (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).irapRate || 3.9} onChange={e => setBusiness({ ...business, irapRate: Number(e.target.value) } as any)} placeholder="3.9" /></InputGroup>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InputGroup label="Perdite in Compensazione">
-                  <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).lossCarryForward ? 'yes' : 'no'} onChange={e => setBusiness({ ...business, lossCarryForward: e.target.value === 'yes' } as any)}>
-                    <option value="yes">Sì</option>
-                    <option value="no">No</option>
-                  </select>
-                </InputGroup>
-                <InputGroup label="Timing Pagamento">
-                  <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).taxPaymentTiming || 'annual-settlement'} onChange={e => setBusiness({ ...business, taxPaymentTiming: e.target.value } as any)}>
-                    <option value="monthly-accrual">Accantonamento Mensile</option>
-                    <option value="annual-settlement">Regolamento Annuale</option>
-                  </select>
-                </InputGroup>
-              </div>
+              {business.regime === 'Forfettario' ? (
+                <>
+                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">
+                    Regime forfettario attivo: le imposte vengono stimate su base coefficiente di redditivita e aliquota sostitutiva.
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <InputGroup label="Coefficiente redditivita (%)">
+                      <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).forfettarioCoefficient ?? 67} onChange={e => setBusiness({ ...business, forfettarioCoefficient: Number(e.target.value) } as any)} />
+                    </InputGroup>
+                    <InputGroup label="Aliquota sostitutiva (%)">
+                      <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).forfettarioRate ?? 15} onChange={e => setBusiness({ ...business, forfettarioRate: Number(e.target.value) } as any)} />
+                    </InputGroup>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <InputGroup label="Timing Pagamento">
+                      <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).taxPaymentTiming || 'annual-settlement'} onChange={e => setBusiness({ ...business, taxPaymentTiming: e.target.value } as any)}>
+                        <option value="monthly-accrual">Accantonamento Mensile</option>
+                        <option value="annual-settlement">Regolamento Annuale</option>
+                      </select>
+                    </InputGroup>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <InputGroup label="IRES (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).iresRate || 24} onChange={e => setBusiness({ ...business, iresRate: Number(e.target.value) } as any)} placeholder="24" /></InputGroup>
+                    <InputGroup label="IRAP (%)"><input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).irapRate || 3.9} onChange={e => setBusiness({ ...business, irapRate: Number(e.target.value) } as any)} placeholder="3.9" /></InputGroup>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <InputGroup label="Perdite in Compensazione">
+                      <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).lossCarryForward ? 'yes' : 'no'} onChange={e => setBusiness({ ...business, lossCarryForward: e.target.value === 'yes' } as any)}>
+                        <option value="yes">Si</option>
+                        <option value="no">No</option>
+                      </select>
+                    </InputGroup>
+                    <InputGroup label="Timing Pagamento">
+                      <select className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={(business as any).taxPaymentTiming || 'annual-settlement'} onChange={e => setBusiness({ ...business, taxPaymentTiming: e.target.value } as any)}>
+                        <option value="monthly-accrual">Accantonamento Mensile</option>
+                        <option value="annual-settlement">Regolamento Annuale</option>
+                      </select>
+                    </InputGroup>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -1696,6 +2672,115 @@ function App() {
                   </div>
                 </div>
               ))}
+            </div>
+            <div className="p-8 bg-white border border-stone-100 rounded-[2.5rem] shadow-conta space-y-6">
+              <div className="flex flex-col md:flex-row gap-3">
+                <input
+                  type="text"
+                  value={benchmarkQuery}
+                  onChange={(e) => setBenchmarkQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') fetchBenchmark();
+                  }}
+                  placeholder="Cerca benchmark: es. SaaS B2B Italia margine EBITDA"
+                  className="flex-1 p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => fetchBenchmark()}
+                  disabled={benchmarkLoading}
+                  className="px-5 py-3 rounded-xl bg-conta-coffee text-conta-cream text-xs font-black uppercase tracking-widest disabled:opacity-50"
+                >
+                  {benchmarkLoading ? 'Analisi...' : 'Cerca benchmark'}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  `${business.businessModel} Italia margine lordo`,
+                  `${business.businessModel} startup cost structure`,
+                  `${business.businessModel} benchmark PMI`,
+                ].map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => {
+                      setBenchmarkQuery(suggestion);
+                      fetchBenchmark(suggestion);
+                    }}
+                    className="px-3 py-1.5 rounded-full text-xs font-bold bg-conta-sand text-conta-coffee hover:bg-conta-gold-light/50"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+
+              {benchmarkError && (
+                <div className="p-4 rounded-xl border border-red-200 bg-red-50 text-sm text-red-700">
+                  Errore benchmark: {benchmarkError}
+                </div>
+              )}
+
+              {benchmarkResult && (
+                <div className="space-y-6">
+                  <div className="p-4 rounded-xl bg-stone-50 border border-stone-200">
+                    <p className="text-xs font-black uppercase tracking-wider text-stone-500 mb-2">Contesto di mercato</p>
+                    <p className="text-sm text-conta-coffee">{benchmarkResult.marketContext}</p>
+                    {benchmarkResult.sourceNote && (
+                      <p className="text-xs text-stone-500 mt-2">{benchmarkResult.sourceNote}</p>
+                    )}
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full text-sm">
+                      <thead>
+                        <tr className="text-left text-xs uppercase tracking-widest text-stone-500 border-b border-stone-200">
+                          <th className="py-2 pr-4">Metrica</th>
+                          <th className="py-2 pr-4">Modello</th>
+                          <th className="py-2 pr-4">Benchmark</th>
+                          <th className="py-2">Gap</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {benchmarkResult.modelComparison.map((row, idx) => (
+                          <tr key={`${row.metric}-${idx}`} className="border-b border-stone-100">
+                            <td className="py-2 pr-4 font-semibold">{row.metric}</td>
+                            <td className="py-2 pr-4">{row.modelValue}</td>
+                            <td className="py-2 pr-4">{row.benchmarkValue}</td>
+                            <td className="py-2">{row.gap}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                      <p className="text-xs font-black uppercase tracking-wider text-emerald-700 mb-2">Punti di forza</p>
+                      <ul className="text-sm text-emerald-900 space-y-1">
+                        {benchmarkResult.positives.map((item, idx) => <li key={`pos-${idx}`}>• {item}</li>)}
+                      </ul>
+                    </div>
+                    <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                      <p className="text-xs font-black uppercase tracking-wider text-amber-700 mb-2">Red flags</p>
+                      <ul className="text-sm text-amber-900 space-y-1">
+                        {benchmarkResult.redFlags.map((item, idx) => <li key={`risk-${idx}`}>• {item}</li>)}
+                      </ul>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-4 rounded-xl bg-blue-50 border border-blue-200">
+                      <p className="text-xs font-black uppercase tracking-wider text-blue-700 mb-2">Prossime azioni</p>
+                      <ul className="text-sm text-blue-900 space-y-1">
+                        {benchmarkResult.nextActions.map((item, idx) => <li key={`next-${idx}`}>• {item}</li>)}
+                      </ul>
+                    </div>
+                    <div className="p-4 rounded-xl bg-violet-50 border border-violet-200">
+                      <p className="text-xs font-black uppercase tracking-wider text-violet-700 mb-2">Risorse locali</p>
+                      <ul className="text-sm text-violet-900 space-y-1">
+                        {benchmarkResult.localResources.map((item, idx) => <li key={`res-${idx}`}>• {item}</li>)}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -1829,7 +2914,7 @@ function App() {
             <p className="text-lg text-stone-500 font-medium max-w-xl mx-auto leading-relaxed">
               La suite completa per la pianificazione economica e finanziaria della tua impresa.
             </p>
-            <div className="mt-12"><StepIndicator current={step} total={steps.length} titles={steps} /></div>
+            <div className="mt-12"><StepIndicator current={step} total={steps.length} titles={steps} warningCounts={warningCountsByStep} /></div>
           </div>
         )}
 

@@ -152,9 +152,9 @@ export function calculateMonthlyPL(
     
     // Calculate taxes (still simplified, but allow overrides from BusinessConfig.taxes)
     const configuredRate =
-      (business.taxes && (business.taxes.iresRate ?? business.taxes.ires ?? null)) ??
+      (business.taxes && (business.taxes.corporateTaxRate ?? business.taxes.iresRate ?? business.taxes.ires ?? null)) ??
       null;
-    const taxRate = configuredRate !== null ? configuredRate / 100 : 0.24; // default 24%
+    const taxRate = configuredRate !== null ? (configuredRate > 1 ? configuredRate / 100 : configuredRate) : 0.24;
     const taxableIncome = Math.max(0, ebit); // Only tax on positive income
     const taxes = taxableIncome * taxRate;
     

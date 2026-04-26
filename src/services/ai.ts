@@ -1,5 +1,6 @@
 
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { trackUsage } from "../lib/usage";
 
 // Use environment variable or fallback to the provided key for immediate access
 const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || "AIzaSyATADJb6ww22JNwF_RmXYcZaYnaLDFJEgg";
@@ -21,10 +22,19 @@ if (API_KEY) {
 
 
 export const AIService = {
+  resolveProjectId: (context: any): string => {
+    if (context?.projectId) return context.projectId;
+    if (context?.businessData?.id) return context.businessData.id;
+    if (context?.businessData?.name && context?.businessData?.startYear) {
+      const startMonth = context?.businessData?.startMonth ?? 1;
+      return `${context.businessData.name}_${context.businessData.startYear}_${startMonth}`;
+    }
+    return "unknown_project";
+  },
   /**
    * Generates contextual advice for the current step in the wizard.
    */
-  generateStepAdvice: async (stepName: string, businessData: any, currentScenario: any): Promise<string> => {
+  generateStepAdvice: async (stepName: string, businessData: any, currentScenario: any, tracking?: { projectId?: string; userId?: string; stepNumber?: number; businessModel?: string }): Promise<string> => {
     if (!model) return "AI service unavailable. Please check API configuration.";
 
     // Derive a compact, structured description of the step's goal that mirrors docs/operating-model-journeys.md
@@ -83,6 +93,7 @@ export const AIService = {
     }
 
     try {
+      const start = Date.now();
       const prompt = `
         You are an expert financial consultant for Italian startups and SMEs.
         The user is currently configuring: "${stepName}".
@@ -116,8 +127,29 @@ export const AIService = {
 
       const result = await model.generateContent(prompt);
       const response = await result.response;
+      const usage = (result as any)?.response?.usageMetadata ?? (response as any)?.usageMetadata;
+      const tokens = (usage?.promptTokenCount ?? 0) + (usage?.candidatesTokenCount ?? usage?.outputTokenCount ?? 0);
+      trackUsage('ai_advisor_step', {
+        projectId: AIService.resolveProjectId({ projectId: tracking?.projectId, businessData }),
+        userId: tracking?.userId,
+        stepNumber: tracking?.stepNumber,
+        businessModel: businessData?.businessModel,
+        tokensUsed: tokens || undefined,
+        modelUsed: "gemini-1.5-flash-latest",
+        durationMs: Date.now() - start,
+        success: true,
+      });
       return response.text();
     } catch (error) {
+      trackUsage('ai_advisor_step', {
+        projectId: AIService.resolveProjectId({ projectId: tracking?.projectId, businessData }),
+        userId: tracking?.userId,
+        stepNumber: tracking?.stepNumber,
+        businessModel: businessData?.businessModel,
+        durationMs: 0,
+        success: false,
+        errorType: error instanceof Error ? error.message : String(error),
+      });
       console.error("AI Advice Error:", error);
       return `Impossibile generare consigli al momento. Errore: ${error instanceof Error ? error.message : String(error)}`;
     }
@@ -126,7 +158,7 @@ export const AIService = {
   /**
    * Suggests a single value for a form field based on context.
    */
-  suggestFieldValue: async (fieldName: string, context: string, businessModel: string): Promise<string> => {
+  suggestFieldValue: async (fieldName: string, context: string, businessModel: string, tracking?: { projectId?: string; userId?: string; stepNumber?: number }): Promise<string> => {
     if (!model) return "";
 
     // Provide a bit of model-aware guidance in the prompt so the suggestion aligns with the journeys.
@@ -144,6 +176,7 @@ export const AIService = {
     }
 
     try {
+      const start = Date.now();
       const prompt = `
         Act as a data entry assistant for a financial model.
         Task: Suggest a value for the field "${fieldName}".
@@ -161,8 +194,29 @@ export const AIService = {
 
       const result = await model.generateContent(prompt);
       const response = await result.response;
+      const usage = (result as any)?.response?.usageMetadata ?? (response as any)?.usageMetadata;
+      const tokens = (usage?.promptTokenCount ?? 0) + (usage?.candidatesTokenCount ?? usage?.outputTokenCount ?? 0);
+      trackUsage('ai_field_suggestion', {
+        projectId: AIService.resolveProjectId({ projectId: tracking?.projectId }),
+        userId: tracking?.userId,
+        stepNumber: tracking?.stepNumber,
+        businessModel,
+        tokensUsed: tokens || undefined,
+        modelUsed: "gemini-1.5-flash-latest",
+        durationMs: Date.now() - start,
+        success: true,
+      });
       return response.text().trim();
     } catch (error) {
+      trackUsage('ai_field_suggestion', {
+        projectId: AIService.resolveProjectId({ projectId: tracking?.projectId }),
+        userId: tracking?.userId,
+        stepNumber: tracking?.stepNumber,
+        businessModel,
+        success: false,
+        durationMs: 0,
+        errorType: error instanceof Error ? error.message : String(error),
+      });
       console.error("AI Suggestion Error:", error);
       return "";
     }
@@ -172,10 +226,11 @@ export const AIService = {
    * Analyzes an asset name to suggest category, useful life, and depreciation rate.
    * Specific for Italian "Ammortamento" rules.
    */
-  analyzeAsset: async (assetName: string): Promise<{ category: string; usefulLife: number; depreciationRate: number } | null> => {
+  analyzeAsset: async (assetName: string, tracking?: { projectId?: string; userId?: string; stepNumber?: number; businessModel?: string }): Promise<{ category: string; usefulLife: number; depreciationRate: number } | null> => {
     if (!model) return null;
 
     try {
+      const start = Date.now();
       const prompt = `
         Analyze the asset "${assetName}" for an Italian company's balance sheet.
         Determine:
@@ -194,12 +249,33 @@ export const AIService = {
 
       const result = await model.generateContent(prompt);
       const response = await result.response;
+      const usage = (result as any)?.response?.usageMetadata ?? (response as any)?.usageMetadata;
+      const tokens = (usage?.promptTokenCount ?? 0) + (usage?.candidatesTokenCount ?? usage?.outputTokenCount ?? 0);
+      trackUsage('ai_field_suggestion', {
+        projectId: AIService.resolveProjectId({ projectId: tracking?.projectId }),
+        userId: tracking?.userId,
+        stepNumber: tracking?.stepNumber,
+        businessModel: tracking?.businessModel,
+        tokensUsed: tokens || undefined,
+        modelUsed: "gemini-1.5-flash-latest",
+        durationMs: Date.now() - start,
+        success: true,
+      });
       let text = response.text();
       // Clean up markdown code blocks if present
       text = text.replace(/```json/g, '').replace(/```/g, '').trim();
 
       return JSON.parse(text);
     } catch (error) {
+      trackUsage('ai_field_suggestion', {
+        projectId: AIService.resolveProjectId({ projectId: tracking?.projectId }),
+        userId: tracking?.userId,
+        stepNumber: tracking?.stepNumber,
+        businessModel: tracking?.businessModel,
+        success: false,
+        durationMs: 0,
+        errorType: error instanceof Error ? error.message : String(error),
+      });
       console.error("AI Asset Analysis Error:", error);
       return null;
     }
@@ -208,10 +284,11 @@ export const AIService = {
   /**
    * Chat interface for general Q&A.
    */
-  chatWithAI: async (message: string, history: { role: string; parts: { text: string }[] }[] = []): Promise<string> => {
+  chatWithAI: async (message: string, history: { role: string; parts: { text: string }[] }[] = [], tracking?: { projectId?: string; userId?: string; stepNumber?: number; businessModel?: string }): Promise<string> => {
     if (!model) return "AI service unavailable.";
 
     try {
+        const start = Date.now();
         const chat = model.startChat({
             history: [
                 {
@@ -228,8 +305,29 @@ export const AIService = {
 
         const result = await chat.sendMessage(message);
         const response = await result.response;
+        const usage = (result as any)?.response?.usageMetadata ?? (response as any)?.usageMetadata;
+        const tokens = (usage?.promptTokenCount ?? 0) + (usage?.candidatesTokenCount ?? usage?.outputTokenCount ?? 0);
+        trackUsage('ai_advisor_step', {
+          projectId: AIService.resolveProjectId({ projectId: tracking?.projectId }),
+          userId: tracking?.userId,
+          stepNumber: tracking?.stepNumber,
+          businessModel: tracking?.businessModel,
+          tokensUsed: tokens || undefined,
+          modelUsed: "gemini-1.5-flash-latest",
+          durationMs: Date.now() - start,
+          success: true,
+        });
         return response.text();
     } catch (error) {
+        trackUsage('ai_advisor_step', {
+          projectId: AIService.resolveProjectId({ projectId: tracking?.projectId }),
+          userId: tracking?.userId,
+          stepNumber: tracking?.stepNumber,
+          businessModel: tracking?.businessModel,
+          success: false,
+          durationMs: 0,
+          errorType: error instanceof Error ? error.message : String(error),
+        });
         console.error("AI Chat Error:", error);
         return "I'm having trouble connecting to my knowledge base right now.";
     }

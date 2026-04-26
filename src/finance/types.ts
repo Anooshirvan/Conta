@@ -70,8 +70,12 @@ export interface RevenueStream {
   modelType?: DriverType;
   drivers?: DriverConfig;
   basePrice?: number;
+  volumeType?: 'users' | 'orders' | 'hours' | 'covers' | 'units' | 'gmv' | 'custom';
+  baseVolume?: number;
   growthRate?: number; // Monthly growth rate as percentage
   churnRate?: number; // Monthly churn rate as percentage
+  historicalMonthlyRevenue?: number;
+  seasonalityIndex?: number[];
   vatRate: number;
   paymentTerms: PaymentTerms;
   yearlyRevenue?: number[];
@@ -100,6 +104,8 @@ export interface PersonnelItem {
   has14th: boolean; // 14th month salary
   inpsRate: number; // INPS rate as percentage
   tfrRate: number; // TFR rate as percentage
+  employerCostMultiplier?: number;
+  bonusMonths?: number;
 }
 
 export interface CapexItem {
@@ -113,6 +119,44 @@ export interface CapexItem {
   atecoCode?: string;
 }
 
+export interface LoanItem {
+  id?: string;
+  name?: string;
+  principal: number;
+  interestRate: number;
+  term: number;
+  startMonth: number;
+  repaymentType: 'french' | 'linear' | 'bullet';
+}
+
+export interface GrantItem {
+  id?: string;
+  name?: string;
+  amount: number;
+  month: number;
+  accountingTreatment?: 'income' | 'deferred';
+  usefulPeriod?: number;
+}
+
+export interface BusinessTaxes {
+  iresRate?: number;
+  irapRate?: number;
+  ires?: number;
+  irap?: number;
+  countryCode?: string;
+  corporateTaxRate?: number;
+  additionalLevyRate?: number;
+  additionalLevyName?: string;
+  forfettarioCoefficient?: number;
+  forfettarioSubstitutiveRate?: number;
+  paymentCalendar?: {
+    firstPaymentMonth: number;
+    secondPaymentMonth?: number;
+  };
+  lossCarryForward: boolean;
+  paymentTiming: 'monthly-accrual' | 'annual-settlement';
+}
+
 export interface ScenarioData {
   name: string;
   revenueStreams: RevenueStream[];
@@ -123,12 +167,18 @@ export interface ScenarioData {
 }
 
 export interface BusinessConfig {
+  id?: string;
   name: string;
   industry: string;
   businessModel: string;
+  businessStage?: 'pre-launch' | 'early' | 'existing';
   legalForm: string;
   regime: string;
   region: string;
+  regionOrState?: string;
+  countryCode?: string;
+  currencyCode?: string;
+  vatRateDefault?: number;
   vatStatus: boolean;
   initialCash: number;
   startYear: number;
@@ -169,17 +219,10 @@ export interface BusinessConfig {
     injectionDate: number;
     additionalInjections: any[];
   };
-  loans?: any[];
-  grants?: any[];
+  loans?: LoanItem[];
+  grants?: GrantItem[];
   // Taxes (Step 10)
-  taxes?: {
-    iresRate?: number; // Default 24
-    irapRate?: number; // Default 3.9
-    ires?: number; // Legacy compat
-    irap?: number; // Legacy compat
-    lossCarryForward: boolean;
-    paymentTiming: 'monthly-accrual' | 'annual-settlement';
-  };
+  taxes?: BusinessTaxes;
   provisions?: any[];
   extraordinaryItems?: any[];
 }
@@ -192,6 +235,7 @@ export interface MonthlyPL {
   revenue: number;
   revenueVAT: number;
   revenueNet: number;
+  otherIncome?: number;
   purchases: number;
   purchasesVAT: number;
   purchasesNet: number;
@@ -209,8 +253,14 @@ export interface MonthlyPL {
   depreciation: number;
   ebitda: number;
   ebit: number;
+  interestExpense?: number;
+  ebt?: number;
+  corporateTax?: number;
+  additionalLevy?: number;
   taxes: number;
   netIncome: number;
+  taxRegimeApplied?: string;
+  forfettarioTaxBase?: number | null;
 }
 
 export interface MonthlyCashflow {
@@ -219,6 +269,9 @@ export interface MonthlyCashflow {
   operatingCashflow: number;
   investingCashflow: number;
   financingCashflow: number;
+  financingInflows?: number;
+  financingOutflows?: number;
+  taxPayments?: number;
   netCashflow: number;
   openingCash: number;
   closingCash: number;
@@ -250,6 +303,7 @@ export interface AnnualBalanceSheet {
     };
     longTermLiabilities: {
       loans: number;
+      deferredIncome?: number;
       other: number;
       total: number;
     };
@@ -286,4 +340,112 @@ export interface ModelOutput {
   kpis: KPIs;
   depreciation: import('./depreciation').DepreciationSchedule[]; // Keep relative import as is or fix
   narrative?: string;
+  metadata?: {
+    taxRegimeApplied?: string;
+    forfettarioTaxBase?: number | null;
+  };
 }
+
+// ----- CREDITS & USAGE TYPES -----
+export type CreditActionType =
+  | 'ai_field_suggestion'
+  | 'ai_advisor_step'
+  | 'ai_benchmark_search'
+  | 'engine_run'
+  | 'scenario_generate'
+  | 'export_excel'
+  | 'export_pdf'
+  | 'ai_narrative'
+  | 'ai_sensitivity';
+
+export interface UsageEvent {
+  id: string;
+  sessionId: string;
+  userId?: string;
+  projectId: string;
+  action: CreditActionType;
+  creditsConsumed: number;
+  tokensUsed?: number;
+  modelUsed?: string;
+  stepNumber?: number;
+  businessModel?: string;
+  durationMs?: number;
+  success: boolean;
+  errorType?: string;
+  timestamp: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface UsageSummary {
+  userId?: string;
+  projectId?: string;
+  periodStart: string;
+  periodEnd: string;
+  totalCreditsConsumed: number;
+  totalTokensUsed: number;
+  eventBreakdown: Record<
+    CreditActionType,
+    {
+      count: number;
+      creditsConsumed: number;
+      tokensUsed: number;
+    }
+  >;
+  mostExpensiveAction: CreditActionType;
+  sessionsCount: number;
+  projectsCount: number;
+}
+
+export const CREDIT_WEIGHTS: Record<CreditActionType, number> = {
+  ai_field_suggestion: 1,
+  ai_advisor_step: 3,
+  ai_benchmark_search: 5,
+  engine_run: 2,
+  scenario_generate: 10,
+  export_excel: 2,
+  export_pdf: 2,
+  ai_narrative: 5,
+  ai_sensitivity: 8,
+};
+
+export interface CreditTier {
+  id: string;
+  name: string;
+  monthlyCredits: number;
+  overageAllowed: boolean;
+  overagePricePerCredit?: number;
+  features: string[];
+}
+
+export const CREDIT_TIERS: CreditTier[] = [
+  {
+    id: 'free',
+    name: 'Free',
+    monthlyCredits: 50,
+    overageAllowed: false,
+    features: ['1 progetto', '1 scenario', 'engine_run', 'export_excel'],
+  },
+  {
+    id: 'starter',
+    name: 'Starter',
+    monthlyCredits: 300,
+    overageAllowed: false,
+    features: ['3 progetti', '3 scenari per progetto', 'ai_field_suggestion', 'ai_advisor_step', 'engine_run', 'export_excel'],
+  },
+  {
+    id: 'pro',
+    name: 'Pro',
+    monthlyCredits: 1000,
+    overageAllowed: true,
+    overagePricePerCredit: 0.02,
+    features: ['progetti illimitati', 'scenari illimitati', 'tutte le azioni AI', 'ai_benchmark_search', 'ai_narrative', 'ai_sensitivity'],
+  },
+  {
+    id: 'business',
+    name: 'Business',
+    monthlyCredits: 5000,
+    overageAllowed: true,
+    overagePricePerCredit: 0.015,
+    features: ['tutto Pro', 'multi-utente', 'white-label export', 'API access'],
+  },
+];

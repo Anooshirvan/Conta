@@ -43,7 +43,11 @@ export const AIAdvisorPanel: React.FC<AIAdvisorPanelProps> = ({
     const fetchAdvice = async () => {
       setLoadingAdvice(true);
       try {
-        const result = await AIService.generateStepAdvice(stepName, businessData, currentScenario);
+        const result = await AIService.generateStepAdvice(stepName, businessData, currentScenario, {
+          projectId: businessData?.id,
+          stepNumber: step,
+          businessModel: businessData?.businessModel,
+        });
         setAdvice(result);
       } catch (error) {
         setAdvice("Non sono riuscito a generare consigli al momento.");
@@ -78,7 +82,11 @@ export const AIAdvisorPanel: React.FC<AIAdvisorPanelProps> = ({
       // Add context about current step
       const contextMsg = `[User is currently at step: ${stepName}. Business: ${businessData.name} (${businessData.industry})] ${input}`;
 
-      const response = await AIService.chatWithAI(contextMsg, history);
+      const response = await AIService.chatWithAI(contextMsg, history, {
+        projectId: businessData?.id,
+        stepNumber: step,
+        businessModel: businessData?.businessModel,
+      });
 
       setMessages(prev => [...prev, { role: 'ai', text: response, timestamp: new Date() }]);
     } catch (error) {

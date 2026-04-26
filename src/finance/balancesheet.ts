@@ -76,9 +76,9 @@ export function calculateAnnualBalanceSheet(
     cumulativePayables = yearCosts * defaultPayablesRatio;
 
     const configuredTaxRate =
-      (business.taxes && (business.taxes.iresRate ?? business.taxes.ires ?? null)) ??
+      (business.taxes && (business.taxes.corporateTaxRate ?? business.taxes.iresRate ?? business.taxes.ires ?? null)) ??
       null;
-    const effectiveTaxRate = configuredTaxRate !== null ? configuredTaxRate / 100 : 0.24;
+    const effectiveTaxRate = configuredTaxRate !== null ? (configuredTaxRate > 1 ? configuredTaxRate / 100 : configuredTaxRate) : 0.24;
     cumulativeTaxPayable = yearNetIncome > 0 ? yearNetIncome * effectiveTaxRate * 0.5 : 0;
     
     // Get cash at end of year
