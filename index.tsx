@@ -1226,6 +1226,39 @@ function App() {
         .replace(/```\s*$/i, '')
         .trim();
 
+      // Handle plain-text service errors gracefully (e.g. "Impossibile...")
+      if (!cleaned.startsWith('{') && !cleaned.startsWith('[')) {
+        const jsonStart = cleaned.indexOf('{');
+        const jsonEnd = cleaned.lastIndexOf('}');
+        if (jsonStart >= 0 && jsonEnd > jsonStart) {
+          // Recover JSON payload if the model added prose around it.
+          const extracted = cleaned.slice(jsonStart, jsonEnd + 1);
+          const parsed = JSON.parse(extracted);
+          const normalized: BenchmarkResult = {
+            query: parsed?.query ?? query,
+            marketContext: parsed?.marketContext ?? 'Nessun contesto disponibile.',
+            sourceNote: parsed?.sourceNote,
+            modelComparison: Array.isArray(parsed?.modelComparison) ? parsed.modelComparison : [],
+            positives: Array.isArray(parsed?.positives) ? parsed.positives : [],
+            redFlags: Array.isArray(parsed?.redFlags) ? parsed.redFlags : [],
+            nextActions: Array.isArray(parsed?.nextActions) ? parsed.nextActions : [],
+            localResources: Array.isArray(parsed?.localResources) ? parsed.localResources : [],
+          };
+          setBenchmarkResult(normalized);
+          setBenchmarkQuery(query);
+          trackUsage('ai_benchmark_search', {
+            projectId: resolveProjectId(business),
+            userId: user?.id,
+            stepNumber: 11,
+            businessModel: business.businessModel,
+            durationMs: Date.now() - start,
+            success: true,
+          });
+          return;
+        }
+        throw new Error('Benchmark momentaneamente non disponibile. Riprova tra poco.');
+      }
+
       const parsed = JSON.parse(cleaned);
       const normalized: BenchmarkResult = {
         query: parsed?.query ?? query,
