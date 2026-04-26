@@ -16,7 +16,6 @@ import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { StorageService } from './src/services/storage';
 import { AIMagicButton } from './src/components/AIMagicButton';
 import { AIService } from './src/services/ai';
-import { AIAdvisorPanel } from './src/components/AIAdvisorPanel';
 import { trackUsage } from './src/lib/usage';
 import { EmptyStatePrompt, FieldTooltip, StageBanner, StepHeader } from './src/components/WizardHelpers';
 
@@ -2782,22 +2781,12 @@ function App() {
       </div>
     );
 
-    // Layout Wrapper with Advisor
+    // Layout Wrapper
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className={`lg:col-span-2 ${step === 12 ? 'lg:col-span-3' : ''}`}>
+        <div className="grid grid-cols-1 gap-8">
+            <div className="lg:col-span-1">
                 {content}
             </div>
-            {step < 12 && (
-                <div className="hidden lg:block lg:col-span-1">
-                    <AIAdvisorPanel
-                      step={step}
-                      stepName={steps[step]}
-                      businessData={business}
-                      currentScenario={currentScenario}
-                    />
-                </div>
-            )}
         </div>
     )
   };
