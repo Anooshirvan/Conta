@@ -8,13 +8,17 @@ export default {
   theme: {
     extend: {
       colors: {
-        'conta-cream': '#FDFCF8',
-        'conta-coffee': '#3E2723',
-        'conta-coffee-light': '#5D4037',
-        'conta-gold': '#C5A065',
-        'conta-gold-light': '#E6D5B8',
-        'conta-sand': '#F5F1E6',
-        'conta-surface': '#FFFFFF',
+        'conta-cream': '#0B0C10',
+        'conta-coffee': '#E6ECF3',
+        'conta-coffee-light': '#9AA5B1',
+        'conta-gold': '#6EF7B7',
+        'conta-gold-light': '#1F2937',
+        'conta-sand': '#111827',
+        'conta-surface': '#151A21',
+        'conta-primary': '#6EF7B7',
+        'conta-secondary': '#1F2937',
+        'conta-tertiary': '#D97706',
+        'conta-neutral': '#0B0C10',
       }
     },
   },
