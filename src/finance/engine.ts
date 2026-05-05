@@ -125,7 +125,7 @@ export function generateFinancialModel(scenario: ScenarioData, business: Busines
     let revenueNet = 0;
     let revenueVAT = 0;
     for (const stream of processedScenario.revenueStreams) {
-      const streamRevenue = computeMonthRevenue(stream, monthIndex, calendarMonth);
+      const streamRevenue = stream.monthlyRevenue?.[monthIndex] ?? computeMonthRevenue(stream, monthIndex, calendarMonth);
       revenueNet += streamRevenue;
       revenueVAT += streamRevenue * ((stream.vatRate ?? 0) / 100);
     }
