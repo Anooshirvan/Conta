@@ -9,7 +9,7 @@ import {
 } from './types.js';
 
 export function calculateUsersRevenue(stream: RevenueStream, projectionYears: number): RevenueStream {
-  if (!stream.drivers || stream.drivers.model !== 'users') return stream;
+  if (!stream.drivers || stream.drivers.type !== 'users') return stream;
   const drivers: UsersDrivers = stream.drivers;
 
   const totalMonths = projectionYears * 12;
@@ -42,7 +42,7 @@ export function calculateUsersRevenue(stream: RevenueStream, projectionYears: nu
 }
 
 export function calculateTrafficRevenue(stream: RevenueStream, projectionYears: number): RevenueStream {
-  if (!stream.drivers || stream.drivers.model !== 'traffic') return stream;
+  if (!stream.drivers || stream.drivers.type !== 'traffic') return stream;
   const drivers: TrafficDrivers = stream.drivers;
 
   const totalMonths = projectionYears * 12;
@@ -71,7 +71,7 @@ export function calculateTrafficRevenue(stream: RevenueStream, projectionYears: 
 }
 
 export function calculateTransactionsRevenue(stream: RevenueStream, projectionYears: number): RevenueStream {
-  if (!stream.drivers || stream.drivers.model !== 'transactions') return stream;
+  if (!stream.drivers || stream.drivers.type !== 'transactions') return stream;
   const drivers: TransactionsDrivers = stream.drivers;
 
   const totalMonths = projectionYears * 12;
@@ -99,7 +99,7 @@ export function calculateTransactionsRevenue(stream: RevenueStream, projectionYe
 }
 
 export function calculateClientsRevenue(stream: RevenueStream, projectionYears: number): RevenueStream {
-  if (!stream.drivers || stream.drivers.model !== 'clients') return stream;
+  if (!stream.drivers || stream.drivers.type !== 'clients') return stream;
   const drivers: ClientsDrivers = stream.drivers;
 
   const totalMonths = projectionYears * 12;
@@ -134,7 +134,7 @@ export function calculateClientsRevenue(stream: RevenueStream, projectionYears: 
 }
 
 export function calculateUnitsRevenue(stream: RevenueStream, projectionYears: number): RevenueStream {
-  if (!stream.drivers || stream.drivers.model !== 'units') return stream;
+  if (!stream.drivers || stream.drivers.type !== 'units') return stream;
   const drivers: UnitsDrivers = stream.drivers;
 
   const totalMonths = projectionYears * 12;
@@ -161,7 +161,7 @@ export function calculateUnitsRevenue(stream: RevenueStream, projectionYears: nu
 }
 
 export function calculateCapacityRevenue(stream: RevenueStream, projectionYears: number): RevenueStream {
-  if (!stream.drivers || stream.drivers.model !== 'capacity') return stream;
+  if (!stream.drivers || stream.drivers.type !== 'capacity') return stream;
   const drivers: CapacityDrivers = stream.drivers;
 
   const totalMonths = projectionYears * 12;
@@ -198,7 +198,7 @@ export function generateRevenueFromDrivers(
       return stream;
     }
 
-    switch (stream.drivers.model) {
+    switch (stream.drivers.type) {
       case 'users':
         return calculateUsersRevenue(stream, projectionYears);
       case 'traffic':
