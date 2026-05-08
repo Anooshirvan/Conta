@@ -13,11 +13,17 @@ import {
 } from 'lucide-react';
 import ReportView from './src/components/ReportView';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
+import { SubscriptionProvider } from './src/contexts/SubscriptionContext';
 import { StorageService } from './src/services/storage';
 import { AIMagicButton } from './src/components/AIMagicButton';
 import { AIService } from './src/services/ai';
 import { trackUsage } from './src/lib/usage';
 import { EmptyStatePrompt, FieldTooltip, StageBanner, StepHeader } from './src/components/WizardHelpers';
+import { Step00_Identity } from './src/components/wizard/steps/Step00_Identity';
+import { Step02_Revenue } from './src/components/wizard/steps/Step02_Revenue';
+import { WizardShell } from './src/components/wizard/WizardShell';
+import { getStep2Defaults } from './src/core/constants/benchmarks';
+import { StepStatus } from './src/components/wizard/types';
 
 // --- Types & Interfaces ---
 
@@ -32,6 +38,9 @@ interface RevenueStream {
   id: string;
   name: string;
   type: string;
+  calculationSource?: 'manual' | 'drivers';
+  modelType?: any;
+  drivers?: any;
   basePrice: number;
   volumeType?: 'users' | 'orders' | 'hours' | 'covers' | 'units' | 'gmv' | 'custom';
   baseVolume?: number;
@@ -88,6 +97,7 @@ interface ScenarioData {
 
 interface ModelOutput {
   narrative: string;
+  engineOutputs?: any;
   sheets: {
     name: string;
     rows: any[][];
@@ -387,7 +397,9 @@ export default function Root() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <App />
+        <SubscriptionProvider>
+          <App />
+        </SubscriptionProvider>
       </AuthProvider>
     </ErrorBoundary>
   );
@@ -738,6 +750,7 @@ function App() {
       const normalizedBusiness = normalizeBusiness(business);
       setBusiness(normalizedBusiness);
       StorageService.saveSimulation(user.id, {
+          id: normalizedBusiness.id,
           name,
           business: normalizedBusiness,
           scenarios: normalizeScenarios(scenarios)
@@ -850,9 +863,39 @@ function App() {
 
   const stepWarnings = visibleWarnings.filter((warning) => warning.step === step);
 
+  const stepStatuses: StepStatus[] = useMemo(
+    () =>
+      steps.map((_, index) => {
+        const warningCount = warningCountsByStep[index] ?? 0;
+        if (index === step) return { status: 'active' };
+        if (warningCount > 0) return { status: 'warning', summary: `${warningCount} avvertenze` };
+        if (index < step) return { status: 'complete' };
+        return { status: 'incomplete' };
+      }),
+    [steps, step, warningCountsByStep]
+  );
+
   const dismissWarning = (warningId: string) => {
     setDismissedWarningIds((prev) => new Set([...prev, warningId]));
   };
+
+  const STEP_COMPONENTS: Partial<Record<number, React.ComponentType<any>>> = {
+    0: Step00_Identity,
+    2: Step02_Revenue,
+  };
+
+  useEffect(() => {
+    if (step !== 2) return;
+    if (currentScenario.revenueStreams.length > 0) return;
+    updateCurrentScenario({
+      revenueStreams: [
+        {
+          id: `r-${Date.now()}`,
+          ...getStep2Defaults(business),
+        } as RevenueStream,
+      ],
+    });
+  }, [step, currentScenario.revenueStreams.length, business]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const updateCurrentScenario = (updates: Partial<ScenarioData>) => {
     setScenarios(prev => ({
@@ -1362,6 +1405,27 @@ function App() {
         ],
       });
     };
+
+    if (step === 0) {
+      const StepComponent = STEP_COMPONENTS[0];
+      return (
+        <StepComponent
+          business={business as any}
+          onSave={(nextBusiness) => setBusiness((prev) => normalizeBusiness({ ...prev, ...nextBusiness }))}
+        />
+      );
+    }
+
+    if (step === 2) {
+      const StepComponent = STEP_COMPONENTS[2];
+      return (
+        <StepComponent
+          business={business as any}
+          streams={currentScenario.revenueStreams as any}
+          onSave={(revenueStreams) => updateCurrentScenario({ revenueStreams: revenueStreams as any })}
+        />
+      );
+    }
 
     const content = (
       <div className="space-y-10">
@@ -2948,8 +3012,27 @@ function App() {
             </div>
           )}
 
-          <div className={step < 7 ? "bg-white p-12 md:p-16 rounded-[3rem] shadow-2xl shadow-conta-coffee/5 border border-white/50 relative overflow-hidden" : ""}>
-            {renderStep()}
+          <div className={step < 7 ? "bg-white p-6 md:p-8 rounded-[3rem] shadow-2xl shadow-conta-coffee/5 border border-white/50 relative overflow-hidden" : ""}>
+            {step < 12 ? (
+              <WizardShell
+                currentStep={step}
+                onStepChange={setStep}
+                data={{ business: business as any, scenarios: scenarios as any, activeScenarioId }}
+                stepStatuses={stepStatuses}
+                stepTitles={steps}
+                warnings={visibleWarnings.map((warning) => ({
+                  id: warning.id,
+                  title: `Step ${warning.step + 1}`,
+                  message: warning.message,
+                  severity: 'medium',
+                  step: warning.step,
+                }))}
+              >
+                {renderStep()}
+              </WizardShell>
+            ) : (
+              renderStep()
+            )}
           </div>
 
           {step < 12 && (
