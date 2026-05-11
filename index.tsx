@@ -2010,7 +2010,7 @@ function App() {
                                 </select>
                             </div>
 
-                            {rs.modelType === 'users' && drivers?.model === 'users' && (
+                            {rs.modelType === 'users' && drivers?.type === 'users' && (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                                     <InputGroup label="Utenti di Partenza">
                                         <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.startingUsers || 0} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, startingUsers: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
@@ -2030,7 +2030,7 @@ function App() {
                                 </div>
                             )}
 
-                            {rs.modelType === 'traffic' && drivers?.model === 'traffic' && (
+                            {rs.modelType === 'traffic' && drivers?.type === 'traffic' && (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <InputGroup label="Traffico Mensile (Visite)">
                                         <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.monthlyTraffic} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, monthlyTraffic: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
@@ -2047,7 +2047,7 @@ function App() {
                                 </div>
                             )}
 
-                            {rs.modelType === 'transactions' && drivers?.model === 'transactions' && (
+                            {rs.modelType === 'transactions' && drivers?.type === 'transactions' && (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                                     <InputGroup label="Transazioni Mensili">
                                         <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.monthlyTransactions} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, monthlyTransactions: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
@@ -2064,7 +2064,7 @@ function App() {
                                 </div>
                             )}
 
-                            {rs.modelType === 'clients' && drivers?.model === 'clients' && (
+                            {rs.modelType === 'clients' && drivers?.type === 'clients' && (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                                     <InputGroup label="Clienti Iniziali">
                                         <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.startingClients || 0} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, startingClients: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
@@ -2084,7 +2084,7 @@ function App() {
                                 </div>
                             )}
 
-                            {rs.modelType === 'units' && drivers?.model === 'units' && (
+                            {rs.modelType === 'units' && drivers?.type === 'units' && (
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                     <InputGroup label="Unità Vendute Mensilmente">
                                         <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.unitsSoldPerMonth} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, unitsSoldPerMonth: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
@@ -2098,7 +2098,7 @@ function App() {
                                 </div>
                             )}
 
-                            {rs.modelType === 'capacity' && drivers?.model === 'capacity' && (
+                            {rs.modelType === 'capacity' && drivers?.type === 'capacity' && (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                                     <InputGroup label="Capacità Totale (es. Posti, Camere)">
                                         <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.capacity} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, capacity: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
@@ -2116,7 +2116,7 @@ function App() {
                             )}
 
                             {/* Legacy SAAS Display for backwards compatibility */}
-                            {rs.modelType === 'saas' && drivers?.model === 'saas' && (
+                            {rs.modelType === 'saas' && drivers?.type === 'saas' && (
                                 <>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                         <InputGroup label="Nuovi Utenti Mensili (Legacy)">
@@ -2155,7 +2155,7 @@ function App() {
                             )}
 
                             {/* Legacy ECOMMERCE Display for backwards compatibility */}
-                            {rs.modelType === 'ecommerce' && drivers?.model === 'ecommerce' && (
+                            {rs.modelType === 'ecommerce' && drivers?.type === 'ecommerce' && (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <InputGroup label="Traffico Mensile (Visite) (Legacy)">
                                         <input type="number" className="w-full p-3 border border-stone-200 rounded-xl focus:border-conta-gold focus:ring-1 focus:ring-conta-gold outline-none" value={drivers.monthlyTraffic} onChange={e => {const n = [...currentScenario.revenueStreams]; n[idx] = { ...n[idx], drivers: { ...drivers, monthlyTraffic: Number(e.target.value) } }; updateCurrentScenario({revenueStreams: n})}} />
