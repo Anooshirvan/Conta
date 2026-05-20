@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Bar, BarChart } from 'recharts';
-import { BusinessConfig, RevenueStream } from '../../../finance/types';
+import { BusinessConfig, RevenueStream, DriverType, DriverConfig } from '../../../finance/types';
+import { generateRevenueFromDrivers } from '../../../finance/driverEngine';
 import { Card } from '../../ui/Card';
 import { Input } from '../../ui/Input';
 import { AIButton } from '../../ui/AIButton';
+import { Select } from '../../ui/Select';
 import { SectionDivider } from '../../ui/SectionDivider';
 import { UpgradePrompt } from '../../ui/UpgradePrompt';
 import { useSubscription } from '../../../contexts/SubscriptionContext';
@@ -18,60 +20,41 @@ interface Step02RevenueProps {
   onSave: (_streams: RevenueStream[]) => void;
 }
 
-const VOLUME_TYPE_OPTIONS: Record<string, Array<{ value: StreamVolumeType; label: string; icon: string }>> = {
-  SaaS: [
-    { value: 'users', label: 'Abbonamenti', icon: '📋' },
-    { value: 'users', label: 'Utenti', icon: '👤' },
-  ],
-  Ecommerce: [
-    { value: 'orders', label: 'Ordini', icon: '📦' },
-    { value: 'units', label: 'Unita', icon: '🔢' },
-  ],
-  Servizi: [
-    { value: 'hours', label: 'Ore', icon: '⏱' },
-    { value: 'custom', label: 'Progetti', icon: '📁' },
-  ],
-  Manifattura: [{ value: 'units', label: 'Unita', icon: '🔢' }],
-  Ristorante: [{ value: 'covers', label: 'Coperti', icon: '🍽️' }],
-  Marketplace: [
-    { value: 'gmv', label: 'GMV', icon: '💹' },
-    { value: 'orders', label: 'Transazioni', icon: '🔄' },
-  ],
-  'Hardware+SW': [
-    { value: 'units', label: 'Dispositivi', icon: '🔧' },
-    { value: 'users', label: 'Licenze SW', icon: '📋' },
-  ],
-  Retail: [
-    { value: 'units', label: 'Unita', icon: '🏪' },
-    { value: 'orders', label: 'Scontrini', icon: '🧾' },
-  ],
-  Altro: [
-    { value: 'units', label: 'Unita', icon: '🔢' },
-    { value: 'hours', label: 'Ore', icon: '⏱' },
-    { value: 'custom', label: 'Progetti', icon: '📁' },
-  ],
+const DRIVER_TYPE_OPTIONS = [
+  { value: 'users', label: 'Utenti / Abbonati' },
+  { value: 'traffic', label: 'Traffico → Conversioni' },
+  { value: 'transactions', label: 'Transazioni / Volumi' },
+  { value: 'clients', label: 'Clienti / Contratti' },
+  { value: 'units', label: 'Unità vendute' },
+  { value: 'capacity', label: 'Capacità / Utilizzo' },
+];
+
+const DEFAULT_DRIVER_MAPPING: Record<string, DriverType> = {
+  SaaS: 'users',
+  Ecommerce: 'traffic',
+  Marketplace: 'transactions',
+  Servizi: 'clients',
+  Manifattura: 'units',
+  Ristorante: 'capacity',
+  'Hardware+SW': 'units',
+  Retail: 'traffic',
+  Altro: 'units',
 };
+
+function getDefaultDriverConfig(type: DriverType): DriverConfig {
+  switch (type) {
+    case 'users': return { model: 'users', monthlyNewUsers: 10, churnRate: 2, pricePerUser: 50 };
+    case 'traffic': return { model: 'traffic', monthlyTraffic: 1000, conversionRate: 2, averageOrderValue: 100 };
+    case 'transactions': return { model: 'transactions', monthlyTransactions: 500, averageTransactionValue: 50, takeRate: 10 };
+    case 'clients': return { model: 'clients', newClientsPerMonth: 2, retentionRate: 90, averageContractValue: 2000 };
+    case 'units': return { model: 'units', unitsSoldPerMonth: 100, unitPrice: 50 };
+    case 'capacity': return { model: 'capacity', capacity: 100, utilizationRate: 50, price: 30 };
+    default: return { model: 'units', unitsSoldPerMonth: 100, unitPrice: 50 };
+  }
+}
 
 const monthNames = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
 
-function getPriceLabel(volumeType: StreamVolumeType) {
-  if (volumeType === 'users') return 'Prezzo per abbonamento (€/mese)';
-  if (volumeType === 'hours') return 'Tariffa oraria (€/ora)';
-  if (volumeType === 'custom') return 'Valore medio progetto (€)';
-  if (volumeType === 'covers') return 'Scontrino medio per coperto (€)';
-  if (volumeType === 'gmv') return 'Commissione (%)';
-  return 'Prezzo medio per unita (€)';
-}
-
-function getVolumeLabel(volumeType: StreamVolumeType) {
-  if (volumeType === 'users') return 'N. abbonamenti iniziali';
-  if (volumeType === 'hours') return 'Ore/mese stimate';
-  if (volumeType === 'custom') return 'Progetti/mese';
-  if (volumeType === 'covers') return 'Coperti/mese';
-  if (volumeType === 'gmv') return 'GMV iniziale mensile (€)';
-  if (volumeType === 'orders') return 'Ordini iniziali/mese';
-  return 'Unita iniziali/mese';
-}
 
 export function Step02_Revenue({ business, streams, onSave }: Step02RevenueProps) {
   const { gates } = useSubscription();
@@ -84,20 +67,19 @@ export function Step02_Revenue({ business, streams, onSave }: Step02RevenueProps
   const projectionMonths = (business.projectionHorizon ?? 3) * 12;
 
   const canAddMore = streams.length < gates.streamCount;
-  const options = VOLUME_TYPE_OPTIONS[business.businessModel] ?? VOLUME_TYPE_OPTIONS.Altro;
+  const defaultDriver = DEFAULT_DRIVER_MAPPING[business.businessModel] ?? 'units';
 
   const withFallback = streams.length > 0 ? streams : [];
 
   const chartData = useMemo(() => {
+    // We use the actual engine logic instead of estimating
+    const simulatedStreams = generateRevenueFromDrivers(withFallback, Math.ceil(projectionMonths / 12) || 3);
+
     return Array.from({ length: Math.min(36, projectionMonths) }, (_, i) => {
       const month = i + 1;
-      const total = withFallback.reduce((sum, stream) => {
-        const basePrice = Number(stream.basePrice ?? 0);
-        const baseVolume = Number(stream.baseVolume ?? 0);
-        const growth = Number(stream.growthRate ?? 0) / 100;
-        const churn = Number(stream.churnRate ?? 0) / 100;
-        const volumeAtMonth = baseVolume * Math.pow(1 + growth - churn, i);
-        return sum + basePrice * Math.max(0, volumeAtMonth);
+      const total = simulatedStreams.reduce((sum, stream) => {
+        const streamMonthlyRevenue = stream.monthlyRevenue?.[i] ?? 0;
+        return sum + streamMonthlyRevenue;
       }, 0);
       return { month, total: Math.round(total) };
     });
@@ -119,12 +101,10 @@ export function Step02_Revenue({ business, streams, onSave }: Step02RevenueProps
     const newStream: RevenueStream = {
       id: `stream-${Date.now()}`,
       name: '',
-      type: 'Recurring',
-      volumeType: options[0]?.value ?? 'units',
-      basePrice: 0,
-      baseVolume: 0,
-      growthRate: 3,
-      churnRate: 0,
+      type: 'generated',
+      calculationSource: 'drivers',
+      modelType: defaultDriver,
+      drivers: getDefaultDriverConfig(defaultDriver),
       vatRate: business.vatRateDefault ?? 22,
       paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 },
       seasonalityIndex: Array.from({ length: 12 }, () => 1),
@@ -164,15 +144,26 @@ export function Step02_Revenue({ business, streams, onSave }: Step02RevenueProps
       <Card title="Step 2 — Flussi di Ricavo" subtitle="Definisci da dove arrivano i soldi. Puoi aggiungere piu flussi se il tuo business ha piu fonti di entrata.">
         {streams.map((stream) => {
           const isActive = stream.id === activeStreamId || streams.length === 1;
-          const volumeType = (stream.volumeType ?? options[0]?.value ?? 'units') as StreamVolumeType;
-          const monthlyRevenue = (Number(stream.basePrice ?? 0) * Number(stream.baseVolume ?? 0)).toFixed(0);
-          const showChurn = !['Manifattura', 'Ristorante', 'Retail'].includes(business.businessModel);
+          const currentDriverType = stream.modelType ?? DEFAULT_DRIVER_MAPPING[business.businessModel] ?? 'units';
+
+          // Calculate an estimated initial monthly revenue for the subtitle
+          let estimatedMonthly = 0;
+          if (stream.drivers) {
+            switch (stream.drivers.model) {
+              case 'users': estimatedMonthly = (stream.drivers.startingUsers || 0) * (stream.drivers.pricePerUser || 0); break;
+              case 'traffic': estimatedMonthly = (stream.drivers.monthlyTraffic || 0) * ((stream.drivers.conversionRate || 0)/100) * (stream.drivers.averageOrderValue || 0); break;
+              case 'transactions': estimatedMonthly = (stream.drivers.monthlyTransactions || 0) * (stream.drivers.averageTransactionValue || 0) * ((stream.drivers.takeRate || 0)/100); break;
+              case 'clients': estimatedMonthly = (stream.drivers.startingClients || 0) * (stream.drivers.averageContractValue || 0); break;
+              case 'units': estimatedMonthly = (stream.drivers.unitsSoldPerMonth || 0) * (stream.drivers.unitPrice || 0); break;
+              case 'capacity': estimatedMonthly = (stream.drivers.capacity || 0) * ((stream.drivers.utilizationRate || 0)/100) * (stream.drivers.price || 0); break;
+            }
+          }
 
           return (
             <Card
               key={stream.id}
               title={stream.name || 'Nuovo flusso'}
-              subtitle={`€${monthlyRevenue}/mese · ${stream.growthRate ?? 0}% crescita ${showChurn ? `· ${stream.churnRate ?? 0}% churn` : ''}`}
+              subtitle={`Stima iniziale: €${estimatedMonthly.toFixed(0)}/mese`}
               collapsible
               defaultCollapsed={!isActive}
               headerAction={
@@ -190,96 +181,104 @@ export function Step02_Revenue({ business, streams, onSave }: Step02RevenueProps
                 <Input
                   label="Nome del flusso"
                   value={stream.name}
-                  onChange={(event) => updateStream(stream.id, { name: event.target.value })}
+                  onChange={(event: any) => updateStream(stream.id, { name: event.target.value })}
                   placeholder="es. Abbonamento mensile"
                 />
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-stone-800 dark:text-stone-200">Tipo di volume</label>
-                  <div className="flex flex-wrap gap-2">
-                    {options.map((option) => (
-                      <button
-                        key={option.label + option.value}
-                        type="button"
-                        aria-label={`Seleziona ${option.label}`}
-                        onClick={() => updateStream(stream.id, { volumeType: option.value })}
-                        className={`rounded-full border px-3 py-1 text-xs ${
-                          volumeType === option.value
-                            ? 'border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-700 dark:bg-blue-900/20 dark:text-blue-200'
-                            : 'border-stone-200 text-stone-600 dark:border-stone-700 dark:text-stone-300'
-                        }`}
-                      >
-                        {option.icon} {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <Input
-                    label={getPriceLabel(volumeType)}
-                    type="number"
-                    value={stream.basePrice}
-                    onChange={(event) => updateStream(stream.id, { basePrice: Number(event.target.value) })}
-                  />
-                  <div className="mt-2">
-                    <AIButton
-                      onPress={() => requestFieldSuggestion('prezzo', stream.id)}
-                      isLoading={aiLoadingField === `${stream.id}-prezzo`}
-                      result={aiResult ?? undefined}
-                      onDismiss={() => setAiResult(null)}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Input
-                    label={getVolumeLabel(volumeType)}
-                    type="number"
-                    value={stream.baseVolume}
-                    onChange={(event) => updateStream(stream.id, { baseVolume: Number(event.target.value) })}
-                  />
-                  <div className="mt-2">
-                    <AIButton
-                      onPress={() => requestFieldSuggestion('volume', stream.id)}
-                      isLoading={aiLoadingField === `${stream.id}-volume`}
-                    />
-                  </div>
-                </div>
-                <Input
-                  label="Crescita mensile attesa"
-                  suffix="%"
-                  type="number"
-                  value={stream.growthRate}
-                  onChange={(event) => updateStream(stream.id, { growthRate: Number(event.target.value) })}
-                  warning={Number(stream.growthRate ?? 0) > 15 ? 'Valore molto alto per la maggior parte dei modelli' : undefined}
-                  rangeIndicator={{ low: 1, high: 8, value: Number(stream.growthRate ?? 0), label: 'Benchmark di riferimento' }}
+
+                <Select
+                  label="Modello di business per questo flusso"
+                  options={DRIVER_TYPE_OPTIONS}
+                  value={currentDriverType}
+                  onChange={(event) => {
+                    const newType = event.target.value as DriverType;
+                    const newConfig = getDefaultDriverConfig(newType);
+                    updateStream(stream.id, {
+                      modelType: newType,
+                      calculationSource: 'drivers',
+                      drivers: newConfig as any
+                    });
+                  }}
                 />
-                {showChurn && (
-                  <Input
-                    label="Churn rate"
-                    suffix="%"
-                    helpText="Churn = percentuale di clienti che smettono di pagare ogni mese"
-                    type="number"
-                    value={stream.churnRate}
-                    onChange={(event) => updateStream(stream.id, { churnRate: Number(event.target.value) })}
-                    rangeIndicator={{ low: 1, high: 5, value: Number(stream.churnRate ?? 0), label: 'Benchmark churn' }}
-                  />
-                )}
+
+                <div className="col-span-2 mt-2 p-4 bg-stone-50 rounded-lg border border-stone-200 dark:bg-stone-800/50 dark:border-stone-700">
+                  <h4 className="text-sm font-semibold mb-3 text-stone-800 dark:text-stone-200">Parametri del Modello</h4>
+                  <div className="grid gap-4 md:grid-cols-2">
+
+                  {currentDriverType === 'users' && stream.drivers?.model === 'users' && (
+                    <>
+                      <Input label="Utenti attivi iniziali" type="number" value={stream.drivers.startingUsers ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'users', startingUsers: Number(e.target.value) } as any })} />
+                      <Input label="Nuovi utenti al mese" type="number" value={stream.drivers.monthlyNewUsers ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'users', monthlyNewUsers: Number(e.target.value) } as any })} />
+                      <Input label="Prezzo per utente (€)" type="number" value={stream.drivers.pricePerUser ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'users', pricePerUser: Number(e.target.value) } as any })} />
+                      <Input label="Tasso di abbandono mensile (Churn %)" type="number" suffix="%" value={stream.drivers.churnRate ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'users', churnRate: Number(e.target.value) } as any })} />
+                      <Input label="Crescita annuale acquisizione (%)" type="number" suffix="%" value={stream.drivers.annualGrowthRate ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'users', annualGrowthRate: Number(e.target.value) } as any })} />
+                    </>
+                  )}
+
+                  {currentDriverType === 'traffic' && stream.drivers?.model === 'traffic' && (
+                    <>
+                      <Input label="Traffico mensile iniziale (Visitatori)" type="number" value={stream.drivers.monthlyTraffic ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'traffic', monthlyTraffic: Number(e.target.value) } as any })} />
+                      <Input label="Tasso di conversione (%)" type="number" suffix="%" value={stream.drivers.conversionRate ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'traffic', conversionRate: Number(e.target.value) } as any })} />
+                      <Input label="Valore medio ordine (AOV in €)" type="number" value={stream.drivers.averageOrderValue ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'traffic', averageOrderValue: Number(e.target.value) } as any })} />
+                      <Input label="Crescita annuale traffico (%)" type="number" suffix="%" value={stream.drivers.annualGrowthRate ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'traffic', annualGrowthRate: Number(e.target.value) } as any })} />
+                    </>
+                  )}
+
+                  {currentDriverType === 'transactions' && stream.drivers?.model === 'transactions' && (
+                    <>
+                      <Input label="Transazioni mensili" type="number" value={stream.drivers.monthlyTransactions ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'transactions', monthlyTransactions: Number(e.target.value) } as any })} />
+                      <Input label="Valore medio transazione (€)" type="number" value={stream.drivers.averageTransactionValue ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'transactions', averageTransactionValue: Number(e.target.value) } as any })} />
+                      <Input label="Take Rate (Tasso di trattenuta %)" type="number" suffix="%" value={stream.drivers.takeRate ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'transactions', takeRate: Number(e.target.value) } as any })} />
+                      <Input label="Crescita annuale transazioni (%)" type="number" suffix="%" value={stream.drivers.annualGrowthRate ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'transactions', annualGrowthRate: Number(e.target.value) } as any })} />
+                    </>
+                  )}
+
+                  {currentDriverType === 'clients' && stream.drivers?.model === 'clients' && (
+                    <>
+                      <Input label="Clienti attivi iniziali" type="number" value={stream.drivers.startingClients ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'clients', startingClients: Number(e.target.value) } as any })} />
+                      <Input label="Nuovi clienti al mese" type="number" value={stream.drivers.newClientsPerMonth ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'clients', newClientsPerMonth: Number(e.target.value) } as any })} />
+                      <Input label="Tasso di ritenzione mensile (%)" type="number" suffix="%" value={stream.drivers.retentionRate ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'clients', retentionRate: Number(e.target.value) } as any })} />
+                      <Input label="Valore medio contratto (€/mese)" type="number" value={stream.drivers.averageContractValue ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'clients', averageContractValue: Number(e.target.value) } as any })} />
+                      <Input label="Crescita annuale acquisizione (%)" type="number" suffix="%" value={stream.drivers.annualGrowthRate ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'clients', annualGrowthRate: Number(e.target.value) } as any })} />
+                    </>
+                  )}
+
+                  {currentDriverType === 'units' && stream.drivers?.model === 'units' && (
+                    <>
+                      <Input label="Unità vendute al mese" type="number" value={stream.drivers.unitsSoldPerMonth ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'units', unitsSoldPerMonth: Number(e.target.value) } as any })} />
+                      <Input label="Prezzo per unità (€)" type="number" value={stream.drivers.unitPrice ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'units', unitPrice: Number(e.target.value) } as any })} />
+                      <Input label="Crescita annuale vendite (%)" type="number" suffix="%" value={stream.drivers.annualGrowthRate ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'units', annualGrowthRate: Number(e.target.value) } as any })} />
+                    </>
+                  )}
+
+                  {currentDriverType === 'capacity' && stream.drivers?.model === 'capacity' && (
+                    <>
+                      <Input label="Capacità totale mensile (es. posti)" type="number" value={stream.drivers.capacity ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'capacity', capacity: Number(e.target.value) } as any })} />
+                      <Input label="Tasso di utilizzo medio (%)" type="number" suffix="%" value={stream.drivers.utilizationRate ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'capacity', utilizationRate: Number(e.target.value) } as any })} />
+                      <Input label="Prezzo medio per utilizzo (€)" type="number" value={stream.drivers.price ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'capacity', price: Number(e.target.value) } as any })} />
+                      <Input label="Crescita annuale ricavi (%)" type="number" suffix="%" value={stream.drivers.annualGrowthRate ?? 0} onChange={(e: any) => updateStream(stream.id, { drivers: { ...stream.drivers, model: 'capacity', annualGrowthRate: Number(e.target.value) } as any })} />
+                    </>
+                  )}
+
+                  </div>
+                </div>
+
               </div>
               <SectionDivider label="Opzioni avanzate" />
               <div className="grid gap-4 md:grid-cols-2">
-                <Input label="IVA" suffix="%" type="number" value={stream.vatRate} onChange={(event) => updateStream(stream.id, { vatRate: Number(event.target.value) })} />
+                <Input label="IVA" suffix="%" type="number" value={stream.vatRate} onChange={(event: any) => updateStream(stream.id, { vatRate: Number(event.target.value) })} />
                 <div className="grid grid-cols-2 gap-2">
-                  <Input label="Pagamento p0" suffix="%" type="number" value={stream.paymentTerms.p0} onChange={(event) => updateStream(stream.id, { paymentTerms: { ...stream.paymentTerms, p0: Number(event.target.value) } })} />
-                  <Input label="Pagamento p30" suffix="%" type="number" value={stream.paymentTerms.p30} onChange={(event) => updateStream(stream.id, { paymentTerms: { ...stream.paymentTerms, p30: Number(event.target.value) } })} />
-                  <Input label="Pagamento p60" suffix="%" type="number" value={stream.paymentTerms.p60} onChange={(event) => updateStream(stream.id, { paymentTerms: { ...stream.paymentTerms, p60: Number(event.target.value) } })} />
-                  <Input label="Pagamento p90" suffix="%" type="number" value={stream.paymentTerms.p90} onChange={(event) => updateStream(stream.id, { paymentTerms: { ...stream.paymentTerms, p90: Number(event.target.value) } })} />
+                  <Input label="Pagamento p0" suffix="%" type="number" value={stream.paymentTerms.p0} onChange={(event: any) => updateStream(stream.id, { paymentTerms: { ...stream.paymentTerms, p0: Number(event.target.value) } })} />
+                  <Input label="Pagamento p30" suffix="%" type="number" value={stream.paymentTerms.p30} onChange={(event: any) => updateStream(stream.id, { paymentTerms: { ...stream.paymentTerms, p30: Number(event.target.value) } })} />
+                  <Input label="Pagamento p60" suffix="%" type="number" value={stream.paymentTerms.p60} onChange={(event: any) => updateStream(stream.id, { paymentTerms: { ...stream.paymentTerms, p60: Number(event.target.value) } })} />
+                  <Input label="Pagamento p90" suffix="%" type="number" value={stream.paymentTerms.p90} onChange={(event: any) => updateStream(stream.id, { paymentTerms: { ...stream.paymentTerms, p90: Number(event.target.value) } })} />
                 </div>
 
                 <GatedFeature
                   gate="seasonalityInputs"
-                  fallback={<UpgradePrompt compact featureName="Stagionalita ricavi" requiredTier="pro" description="Sblocca i moltiplicatori mensili per modellare stagionalita reale." />}
+                  fallback={<UpgradePrompt compact featureName="Stagionalità ricavi" requiredTier="pro" description="Sblocca i moltiplicatori mensili per modellare stagionalità reale." />}
                 >
                   <div className="space-y-2 md:col-span-2">
-                    <p className="text-sm font-medium text-stone-800 dark:text-stone-200">Stagionalita</p>
+                    <p className="text-sm font-medium text-stone-800 dark:text-stone-200">Stagionalità</p>
                     <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
                       {(stream.seasonalityIndex ?? Array.from({ length: 12 }, () => 1)).map((value, index) => (
                         <Input
@@ -317,7 +316,7 @@ export function Step02_Revenue({ business, streams, onSave }: Step02RevenueProps
                       prefix="€"
                       type="number"
                       value={stream.historicalMonthlyRevenue ?? 0}
-                      onChange={(event) => updateStream(stream.id, { historicalMonthlyRevenue: Number(event.target.value) })}
+                      onChange={(event: any) => updateStream(stream.id, { historicalMonthlyRevenue: Number(event.target.value) })}
                     />
                   </GatedFeature>
                 )}
