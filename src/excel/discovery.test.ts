@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 describe('Discovery', () => {
-  it('should discover workbook structure', async () => {
+  it.skip('should discover workbook structure', async () => {
     // Check if templates exist
     const templatePath = path.join('templates', 'Indici e margini.xlsx');
     

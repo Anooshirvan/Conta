@@ -30,7 +30,7 @@ describe('Mapping Validation', () => {
     // Create a test workbook with a formula
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Test');
-    sheet.getCell('A1').formula = '=SUM(B1:B10)';
+    sheet.getCell('A1').value = { formula: '=SUM(B1:B10)' };
     sheet.getCell('A2').value = 100; // Regular value
     
     const mapping: TemplateMapping = {
@@ -70,7 +70,7 @@ describe('Mapping Validation', () => {
   it('should allow overwrite when explicitly permitted', async () => {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Test');
-    sheet.getCell('A1').formula = '=SUM(B1:B10)';
+    sheet.getCell('A1').value = { formula: '=SUM(B1:B10)' };
     
     const mapping: TemplateMapping = {
       templateVersion: 'v1',
