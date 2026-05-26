@@ -4,15 +4,12 @@ export const BusinessConfigSchema = z.object({
   id: z.string().uuid().describe('Unique project ID, set once on creation'),
   businessModel: z
     .enum([
-      'SaaS',
-      'Ecommerce',
-      'Servizi',
-      'Manifattura',
-      'Ristorante',
-      'Marketplace',
-      'HardwareSW',
-      'Retail',
-      'Altro',
+      'users',
+      'traffic',
+      'transactions',
+      'clients',
+      'units',
+      'capacity',
     ])
     .describe('Primary business model used for assumptions and benchmark ranges'),
   businessStage: z

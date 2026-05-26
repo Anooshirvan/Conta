@@ -13,27 +13,21 @@ export interface BusinessModelBenchmarks {
 }
 
 export const BENCHMARKS_BY_BUSINESS_MODEL: Record<BusinessConfig['businessModel'], BusinessModelBenchmarks> = {
-  SaaS: { grossMargin: { low: 0.65, high: 0.9 }, ebitdaMargin: { low: 0.1, high: 0.35 }, marketingToRevenue: { low: 0.2, high: 0.6 } },
-  Ecommerce: { grossMargin: { low: 0.25, high: 0.55 }, ebitdaMargin: { low: 0.05, high: 0.2 }, marketingToRevenue: { low: 0.08, high: 0.25 } },
-  Servizi: { grossMargin: { low: 0.35, high: 0.7 }, ebitdaMargin: { low: 0.1, high: 0.3 }, marketingToRevenue: { low: 0.03, high: 0.12 } },
-  Manifattura: { grossMargin: { low: 0.2, high: 0.45 }, ebitdaMargin: { low: 0.08, high: 0.22 } },
-  Ristorante: { grossMargin: { low: 0.55, high: 0.75 }, ebitdaMargin: { low: 0.03, high: 0.15 } },
-  Marketplace: { grossMargin: { low: 0.6, high: 0.9 }, ebitdaMargin: { low: 0.08, high: 0.3 }, marketingToRevenue: { low: 0.15, high: 0.45 } },
-  HardwareSW: { grossMargin: { low: 0.35, high: 0.65 }, ebitdaMargin: { low: 0.05, high: 0.2 }, marketingToRevenue: { low: 0.08, high: 0.25 } },
-  Retail: { grossMargin: { low: 0.25, high: 0.5 }, ebitdaMargin: { low: 0.03, high: 0.12 }, marketingToRevenue: { low: 0.02, high: 0.1 } },
-  Altro: { grossMargin: { low: 0.2, high: 0.75 }, ebitdaMargin: { low: 0.02, high: 0.25 } },
+  users: { grossMargin: { low: 0.65, high: 0.9 }, ebitdaMargin: { low: 0.1, high: 0.35 }, marketingToRevenue: { low: 0.2, high: 0.6 } },
+  traffic: { grossMargin: { low: 0.25, high: 0.55 }, ebitdaMargin: { low: 0.05, high: 0.2 }, marketingToRevenue: { low: 0.08, high: 0.25 } },
+  transactions: { grossMargin: { low: 0.6, high: 0.9 }, ebitdaMargin: { low: 0.08, high: 0.3 }, marketingToRevenue: { low: 0.15, high: 0.45 } },
+  clients: { grossMargin: { low: 0.35, high: 0.7 }, ebitdaMargin: { low: 0.1, high: 0.3 }, marketingToRevenue: { low: 0.03, high: 0.12 } },
+  units: { grossMargin: { low: 0.2, high: 0.45 }, ebitdaMargin: { low: 0.08, high: 0.22 } },
+  capacity: { grossMargin: { low: 0.55, high: 0.75 }, ebitdaMargin: { low: 0.03, high: 0.15 } },
 };
 
 export const BUSINESS_MODELS = [
-  { value: 'SaaS', icon: '⚡', label: 'SaaS', desc: 'Software in abbonamento' },
-  { value: 'Ecommerce', icon: '🛍️', label: 'E-commerce', desc: 'Vendita prodotti online' },
-  { value: 'Servizi', icon: '🤝', label: 'Servizi', desc: 'Consulenza e prestazioni' },
-  { value: 'Manifattura', icon: '🏭', label: 'Manifattura', desc: 'Produzione fisica' },
-  { value: 'Ristorante', icon: '🍽️', label: 'Ristorazione', desc: 'Food & beverage' },
-  { value: 'Marketplace', icon: '🔄', label: 'Marketplace', desc: 'Piattaforma multi-vendor' },
-  { value: 'HardwareSW', icon: '🔧', label: 'Hardware + SW', desc: 'Prodotto + software' },
-  { value: 'Retail', icon: '🏪', label: 'Retail', desc: 'Negozio fisico o ibrido' },
-  { value: 'Altro', icon: '✦', label: 'Altro', desc: 'Modello personalizzato' },
+  { value: 'users', icon: '👤', label: 'Users / Customers', desc: 'SaaS, abbonamenti, app' },
+  { value: 'traffic', icon: '🌐', label: 'Traffic → Conversions', desc: 'E-commerce, digital products' },
+  { value: 'transactions', icon: '🔄', label: 'Transactions / Volume', desc: 'Marketplace, fintech, booking' },
+  { value: 'clients', icon: '🤝', label: 'Clients / Contracts', desc: 'Consulenza, agenzie, B2B' },
+  { value: 'units', icon: '📦', label: 'Units Sold', desc: 'Manifattura, retail, wholesale' },
+  { value: 'capacity', icon: '🏨', label: 'Capacity / Utilization', desc: 'Ristoranti, hotel, palestre' },
 ] as const;
 
 export const ITALY_REGIONS = [
@@ -43,22 +37,19 @@ export const ITALY_REGIONS = [
 ];
 
 const defaultVolumeType: Record<string, RevenueStream['volumeType']> = {
-  SaaS: 'users',
-  Ecommerce: 'orders',
-  Servizi: 'hours',
-  Manifattura: 'units',
-  Ristorante: 'covers',
-  Marketplace: 'gmv',
-  'Hardware+SW': 'units',
-  Retail: 'units',
-  Altro: 'units',
+  users: 'users',
+  traffic: 'orders',
+  transactions: 'gmv',
+  clients: 'hours',
+  units: 'units',
+  capacity: 'covers',
 };
 
 export function getStep2Defaults(business: FinanceBusinessConfig): Partial<RevenueStream> {
   const stage = business.businessStage ?? 'pre-launch';
-  const model = business.businessModel ?? 'Altro';
+  const model = business.businessModel ?? 'units';
   const growthRate = stage === 'pre-launch' ? 4 : stage === 'early' ? 3 : 1.5;
-  const churnRate = ['SaaS', 'Marketplace', 'Hardware+SW'].includes(model) ? 2.5 : 0;
+  const churnRate = ['users', 'transactions'].includes(model) ? 2.5 : 0;
   return {
     name: 'Flusso principale',
     type: 'Recurring',

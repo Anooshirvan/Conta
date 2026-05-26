@@ -1,4 +1,14 @@
 
+// Mock sessionStorage
+const mockStorage = {
+  getItem: () => 'mock-session-id',
+  setItem: () => {},
+  removeItem: () => {},
+  clear: () => {}
+};
+globalThis.sessionStorage = mockStorage as any;
+
+
 import { test, expect, mock, beforeEach, describe } from 'bun:test';
 import { AIService } from './ai';
 
@@ -39,7 +49,7 @@ describe('AIService', () => {
       },
     });
 
-    const result = await AIService.suggestFieldValue('churn', 'SaaS', 'SaaS');
+    const result = await AIService.suggestFieldValue('churn', 'users', 'users');
 
     // Result depends on env var initialization which we can't easily control here
     // So we just ensure it doesn't crash

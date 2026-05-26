@@ -136,7 +136,7 @@ export const AIService = {
         stepGoal = "definire 1-3 stream di ricavo principali in modo semplice e chiaro.";
       }
     } else if (normalizedStep.includes("acquisti") || normalizedStep.includes("variabili")) {
-      if (["Ecommerce", "Retail", "Manifattura", "Hardware+SW"].includes(businessData.businessModel)) {
+      if (["traffic", "units"].includes(businessData.businessModel)) {
         stepGoal = "modellare COGS, logistica e altri costi direttamente legati ai volumi di vendita.";
       } else if (businessData.businessModel === "Ristorante") {
         stepGoal = "impostare food cost e altri costi variabili di servizio.";
@@ -150,7 +150,7 @@ export const AIService = {
     } else if (normalizedStep.includes("capex")) {
       stepGoal = "inserire investimenti pluriennali (hardware, arredi, impianti, ecc.) e stimare ammortamenti.";
     } else if (normalizedStep.includes("capitale circolante")) {
-      if (["Ecommerce", "Retail", "Manifattura", "Hardware+SW"].includes(businessData.businessModel)) {
+      if (["traffic", "units"].includes(businessData.businessModel)) {
         stepGoal = "regolare termini di incasso/pagamento e giorni di magazzino per riflettere il ciclo operativo reale.";
       } else {
         stepGoal = "impostare termini di incasso clienti e pagamento fornitori, con eventuale magazzino minimo.";
@@ -240,10 +240,10 @@ export const AIService = {
 
     // Provide a bit of model-aware guidance in the prompt so the suggestion aligns with the journeys.
     let modelHint = "";
-    if (businessModel === "SaaS" || businessModel === "Marketplace") {
-      modelHint = "For SaaS/Marketplace, typical monthly churn is 3-8%, gross margins are high, and AR terms are often very short.";
-    } else if (businessModel === "Ecommerce" || businessModel === "Retail") {
-      modelHint = "For Ecommerce/Retail, COGS as % of revenue and inventory days are key; card payments are usually collected immediately.";
+    if (businessModel === "users" || businessModel === "transactions") {
+      modelHint = "For subscription/transaction models, typical monthly churn is 3-8%, gross margins are high, and AR terms are often very short.";
+    } else if (businessModel === "traffic" || businessModel === "units") {
+      modelHint = "For traffic/unit models, COGS as % of revenue and inventory days are key; card payments are usually collected immediately.";
     } else if (businessModel === "Servizi") {
       modelHint = "For professional services, payment terms of 30-60 days and utilization of staff are important.";
     } else if (businessModel === "Manifattura" || businessModel === "Hardware+SW") {
