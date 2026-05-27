@@ -34,20 +34,20 @@ export function calculateMonthlyCashflow(
     // Operating cash flow - Revenue collection
     let revenueCollected = 0;
     for (const stream of scenario.revenueStreams) {
-      const revenueAmount = pl.revenueNet;
-      const share = revenueAmount / scenario.revenueStreams.length; // Simplified
+      const streamRevenueNet = stream.monthlyRevenue?.[month - 1] ?? stream.basePrice ?? 0;
+      const streamRevenueGross = streamRevenueNet + (streamRevenueNet * (stream.vatRate / 100));
       
       // Apply payment terms
       if (month <= totalMonths) {
-        revenueCollected += share * (stream.paymentTerms.p0 / 100);
+        revenueCollected += streamRevenueGross * (stream.paymentTerms.p0 / 100);
         if (month + 1 <= totalMonths) {
-          receivables[month] += share * (stream.paymentTerms.p30 / 100);
+          receivables[month] += streamRevenueGross * (stream.paymentTerms.p30 / 100);
         }
         if (month + 2 <= totalMonths) {
-          receivables[month + 1] += share * (stream.paymentTerms.p60 / 100);
+          receivables[month + 1] += streamRevenueGross * (stream.paymentTerms.p60 / 100);
         }
         if (month + 3 <= totalMonths) {
-          receivables[month + 2] += share * (stream.paymentTerms.p90 / 100);
+          receivables[month + 2] += streamRevenueGross * (stream.paymentTerms.p90 / 100);
         }
       }
     }
