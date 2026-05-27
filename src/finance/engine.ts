@@ -15,31 +15,6 @@ function toRate(value: number | undefined, fallback: number) {
   return value > 1 ? value / 100 : value;
 }
 
-function computeMonthRevenue(stream: any, monthIndex: number, calendarMonth: number): number {
-  const seasonality = stream.seasonalityIndex?.[calendarMonth] ?? 1.0;
-  const growthFactor = Math.pow(1 + (stream.growthRate ?? 0) / 100, monthIndex);
-  const churnFactor = Math.pow(1 - (stream.churnRate ?? 0) / 100, monthIndex);
-
-  if (stream.volumeType === 'gmv') {
-    const gmv = (stream.baseVolume ?? 0) * growthFactor * seasonality;
-    const commissionRate = (stream.basePrice ?? 0) / 100;
-    return gmv * commissionRate;
-  }
-
-  if (stream.historicalMonthlyRevenue != null) {
-    if (monthIndex === 0) return stream.historicalMonthlyRevenue * seasonality;
-    return stream.historicalMonthlyRevenue * growthFactor * churnFactor * seasonality;
-  }
-
-  // Explicit legacy fallback for old saved data.
-  if (!stream.volumeType || (stream.baseVolume ?? 0) <= 0) {
-    return (stream.basePrice ?? 0) * growthFactor * churnFactor * seasonality;
-  }
-
-  const volume = (stream.baseVolume ?? 1) * growthFactor * churnFactor;
-  return (stream.basePrice ?? 0) * volume * seasonality;
-}
-
 function buildLoanSchedule(loan: any, totalProjectionMonths: number): MonthlyLoanEntry[] {
   const schedule: MonthlyLoanEntry[] = [];
   const monthlyRate = (loan.interestRate ?? 0) / 100 / 12;
@@ -125,7 +100,7 @@ export function generateFinancialModel(scenario: ScenarioData, business: Busines
     let revenueNet = 0;
     let revenueVAT = 0;
     for (const stream of processedScenario.revenueStreams) {
-      const streamRevenue = computeMonthRevenue(stream, monthIndex, calendarMonth);
+      const streamRevenue = stream.monthlyRevenue?.[monthIndex] ?? stream.basePrice ?? 0;
       revenueNet += streamRevenue;
       revenueVAT += streamRevenue * ((stream.vatRate ?? 0) / 100);
     }
@@ -279,12 +254,19 @@ export function generateFinancialModel(scenario: ScenarioData, business: Busines
   for (let month = 1; month <= totalMonths; month++) {
     const idx = month - 1;
     const pl = monthlyPLBase[idx];
-    const revTerms = processedScenario.revenueStreams[0]?.paymentTerms ?? { p0: 100, p30: 0, p60: 0, p90: 0 };
     const costTerms = processedScenario.purchases[0]?.paymentTerms ?? processedScenario.costs[0]?.paymentTerms ?? { p0: 100, p30: 0, p60: 0, p90: 0 };
-    let revenueCollected = pl.revenue * (revTerms.p0 / 100);
-    if (idx + 1 < receivables.length) receivables[idx + 1] += pl.revenue * (revTerms.p30 / 100);
-    if (idx + 2 < receivables.length) receivables[idx + 2] += pl.revenue * (revTerms.p60 / 100);
-    if (idx + 3 < receivables.length) receivables[idx + 3] += pl.revenue * (revTerms.p90 / 100);
+
+    let revenueCollected = 0;
+    for (const stream of processedScenario.revenueStreams) {
+      const streamRevenueNet = stream.monthlyRevenue?.[idx] ?? stream.basePrice ?? 0;
+      const streamRevenueGross = streamRevenueNet + (streamRevenueNet * ((stream.vatRate ?? 0) / 100));
+      const revTerms = stream.paymentTerms ?? { p0: 100, p30: 0, p60: 0, p90: 0 };
+
+      revenueCollected += streamRevenueGross * (revTerms.p0 / 100);
+      if (idx + 1 < receivables.length) receivables[idx + 1] += streamRevenueGross * (revTerms.p30 / 100);
+      if (idx + 2 < receivables.length) receivables[idx + 2] += streamRevenueGross * (revTerms.p60 / 100);
+      if (idx + 3 < receivables.length) receivables[idx + 3] += streamRevenueGross * (revTerms.p90 / 100);
+    }
     revenueCollected += receivables[idx] ?? 0;
     receivables[idx] = 0;
 
