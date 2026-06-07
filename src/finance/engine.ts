@@ -15,31 +15,6 @@ function toRate(value: number | undefined, fallback: number) {
   return value > 1 ? value / 100 : value;
 }
 
-function computeMonthRevenue(stream: any, monthIndex: number, calendarMonth: number): number {
-  const seasonality = stream.seasonalityIndex?.[calendarMonth] ?? 1.0;
-  const growthFactor = Math.pow(1 + (stream.growthRate ?? 0) / 100, monthIndex);
-  const churnFactor = Math.pow(1 - (stream.churnRate ?? 0) / 100, monthIndex);
-
-  if (stream.volumeType === 'gmv') {
-    const gmv = (stream.baseVolume ?? 0) * growthFactor * seasonality;
-    const commissionRate = (stream.basePrice ?? 0) / 100;
-    return gmv * commissionRate;
-  }
-
-  if (stream.historicalMonthlyRevenue != null) {
-    if (monthIndex === 0) return stream.historicalMonthlyRevenue * seasonality;
-    return stream.historicalMonthlyRevenue * growthFactor * churnFactor * seasonality;
-  }
-
-  // Explicit legacy fallback for old saved data.
-  if (!stream.volumeType || (stream.baseVolume ?? 0) <= 0) {
-    return (stream.basePrice ?? 0) * growthFactor * churnFactor * seasonality;
-  }
-
-  const volume = (stream.baseVolume ?? 1) * growthFactor * churnFactor;
-  return (stream.basePrice ?? 0) * volume * seasonality;
-}
-
 function buildLoanSchedule(loan: any, totalProjectionMonths: number): MonthlyLoanEntry[] {
   const schedule: MonthlyLoanEntry[] = [];
   const monthlyRate = (loan.interestRate ?? 0) / 100 / 12;
@@ -121,11 +96,10 @@ export function generateFinancialModel(scenario: ScenarioData, business: Busines
   for (let month = 1; month <= totalMonths; month++) {
     const monthIndex = month - 1;
     const year = business.startYear + Math.floor(monthIndex / 12);
-    const calendarMonth = ((business.startMonth ?? 1) - 1 + monthIndex) % 12;
     let revenueNet = 0;
     let revenueVAT = 0;
     for (const stream of processedScenario.revenueStreams) {
-      const streamRevenue = computeMonthRevenue(stream, monthIndex, calendarMonth);
+      const streamRevenue = stream.monthlyRevenue?.[monthIndex] ?? stream.basePrice ?? 0;
       revenueNet += streamRevenue;
       revenueVAT += streamRevenue * ((stream.vatRate ?? 0) / 100);
     }
