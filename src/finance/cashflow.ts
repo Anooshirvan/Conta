@@ -34,8 +34,7 @@ export function calculateMonthlyCashflow(
     // Operating cash flow - Revenue collection
     let revenueCollected = 0;
     for (const stream of scenario.revenueStreams) {
-      const revenueAmount = pl.revenueNet;
-      const share = revenueAmount / scenario.revenueStreams.length; // Simplified
+      const share = stream.monthlyRevenue?.[month - 1] ?? stream.basePrice ?? 0;
       
       // Apply payment terms
       if (month <= totalMonths) {
