@@ -15,29 +15,11 @@ function toRate(value: number | undefined, fallback: number) {
   return value > 1 ? value / 100 : value;
 }
 
-function computeMonthRevenue(stream: any, monthIndex: number, calendarMonth: number): number {
-  const seasonality = stream.seasonalityIndex?.[calendarMonth] ?? 1.0;
-  const growthFactor = Math.pow(1 + (stream.growthRate ?? 0) / 100, monthIndex);
-  const churnFactor = Math.pow(1 - (stream.churnRate ?? 0) / 100, monthIndex);
-
-  if (stream.volumeType === 'gmv') {
-    const gmv = (stream.baseVolume ?? 0) * growthFactor * seasonality;
-    const commissionRate = (stream.basePrice ?? 0) / 100;
-    return gmv * commissionRate;
+function computeMonthRevenue(stream: any, monthIndex: number): number {
+  if (stream.monthlyRevenue && stream.monthlyRevenue[monthIndex] !== undefined) {
+    return stream.monthlyRevenue[monthIndex];
   }
-
-  if (stream.historicalMonthlyRevenue != null) {
-    if (monthIndex === 0) return stream.historicalMonthlyRevenue * seasonality;
-    return stream.historicalMonthlyRevenue * growthFactor * churnFactor * seasonality;
-  }
-
-  // Explicit legacy fallback for old saved data.
-  if (!stream.volumeType || (stream.baseVolume ?? 0) <= 0) {
-    return (stream.basePrice ?? 0) * growthFactor * churnFactor * seasonality;
-  }
-
-  const volume = (stream.baseVolume ?? 1) * growthFactor * churnFactor;
-  return (stream.basePrice ?? 0) * volume * seasonality;
+  return stream.basePrice ?? 0;
 }
 
 function buildLoanSchedule(loan: any, totalProjectionMonths: number): MonthlyLoanEntry[] {
@@ -125,7 +107,7 @@ export function generateFinancialModel(scenario: ScenarioData, business: Busines
     let revenueNet = 0;
     let revenueVAT = 0;
     for (const stream of processedScenario.revenueStreams) {
-      const streamRevenue = computeMonthRevenue(stream, monthIndex, calendarMonth);
+      const streamRevenue = computeMonthRevenue(stream, monthIndex);
       revenueNet += streamRevenue;
       revenueVAT += streamRevenue * ((stream.vatRate ?? 0) / 100);
     }

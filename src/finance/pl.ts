@@ -19,12 +19,10 @@ export function calculateMonthlyPL(
 ): MonthlyPL[] {
   const pl: MonthlyPL[] = [];
   
-  // Track customer base for recurring revenue
-  const customerBases = new Map<string, number>();
-  
   for (let month = 1; month <= totalMonths; month++) {
-    const year = business.startYear + Math.floor((month - 1) / 12);
-    const monthInYear = ((month - 1) % 12) + 1;
+    const monthIndex = month - 1;
+    const year = business.startYear + Math.floor(monthIndex / 12);
+    const monthInYear = (monthIndex % 12) + 1;
     
     // Calculate revenue
     let revenue = 0;
@@ -33,35 +31,14 @@ export function calculateMonthlyPL(
     for (const stream of scenario.revenueStreams) {
       let streamRevenue = 0;
       
-      if (stream.type === 'Recurring') {
-        // Get or initialize customer base
-        if (!customerBases.has(stream.id)) {
-          customerBases.set(stream.id, 0);
-        }
-        
-        let customers = customerBases.get(stream.id)!;
-        
-        // Apply growth
-        if (month > 1) {
-          customers = customers * (1 + stream.growthRate / 100);
-        }
-        
-        // Apply churn
-        customers = customers * (1 - stream.churnRate / 100);
-        
-        // Calculate revenue
-        streamRevenue = customers * stream.basePrice;
-        customerBases.set(stream.id, customers);
-      } else if (stream.type === 'One-time') {
-        // One-time revenue (simplified - could be more complex)
-        streamRevenue = stream.basePrice;
+      if (stream.monthlyRevenue && stream.monthlyRevenue[monthIndex] !== undefined) {
+        streamRevenue = stream.monthlyRevenue[monthIndex];
       } else {
-        // Other types
-        streamRevenue = stream.basePrice;
+        streamRevenue = stream.basePrice ?? 0;
       }
       
       revenue += streamRevenue;
-      revenueVAT += streamRevenue * (stream.vatRate / 100);
+      revenueVAT += streamRevenue * ((stream.vatRate ?? 0) / 100);
     }
     
     const revenueNet = revenue;
