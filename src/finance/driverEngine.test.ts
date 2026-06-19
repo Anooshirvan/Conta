@@ -7,13 +7,12 @@ describe("Driver Engine", () => {
     const stream: RevenueStream = {
       id: "users-1",
       name: "SaaS App Users",
-      type: "generated",
       calculationSource: "drivers",
-      modelType: "users",
+      type: "users",
       vatRate: 22,
       paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 },
       drivers: {
-        model: "users",
+        type: "users",
         startingUsers: 100,
         monthlyNewUsers: 50,
         churnRate: 10,
@@ -37,13 +36,12 @@ describe("Driver Engine", () => {
     const stream: RevenueStream = {
       id: "traffic-1",
       name: "Traffic Store",
-      type: "generated",
       calculationSource: "drivers",
-      modelType: "traffic",
+      type: "traffic",
       vatRate: 22,
       paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 },
       drivers: {
-        model: "traffic",
+        type: "traffic",
         monthlyTraffic: 1000,
         conversionRate: 5,
         averageOrderValue: 50
@@ -62,13 +60,12 @@ describe("Driver Engine", () => {
     const stream: RevenueStream = {
       id: "transactions-1",
       name: "Marketplace",
-      type: "generated",
       calculationSource: "drivers",
-      modelType: "transactions",
+      type: "transactions",
       vatRate: 22,
       paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 },
       drivers: {
-        model: "transactions",
+        type: "transactions",
         monthlyTransactions: 500,
         averageTransactionValue: 100,
         takeRate: 10
@@ -87,13 +84,12 @@ describe("Driver Engine", () => {
     const stream: RevenueStream = {
       id: "clients-1",
       name: "Agency",
-      type: "generated",
       calculationSource: "drivers",
-      modelType: "clients",
+      type: "clients",
       vatRate: 22,
       paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 },
       drivers: {
-        model: "clients",
+        type: "clients",
         startingClients: 10,
         newClientsPerMonth: 2,
         retentionRate: 90,
@@ -113,13 +109,12 @@ describe("Driver Engine", () => {
     const stream: RevenueStream = {
       id: "units-1",
       name: "Hardware",
-      type: "generated",
       calculationSource: "drivers",
-      modelType: "units",
+      type: "units",
       vatRate: 22,
       paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 },
       drivers: {
-        model: "units",
+        type: "units",
         unitsSoldPerMonth: 100,
         unitPrice: 200
       }
@@ -137,13 +132,12 @@ describe("Driver Engine", () => {
     const stream: RevenueStream = {
       id: "capacity-1",
       name: "Restaurant",
-      type: "generated",
       calculationSource: "drivers",
-      modelType: "capacity",
+      type: "capacity",
       vatRate: 22,
       paymentTerms: { p0: 100, p30: 0, p60: 0, p90: 0 },
       drivers: {
-        model: "capacity",
+        type: "capacity",
         capacity: 1000,
         utilizationRate: 50,
         price: 30
