@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Bar, BarChart } from 'recharts';
 import { BusinessConfig, RevenueStream } from '../../../finance/types';
+import { generateRevenueFromDrivers } from '../../../finance/driverEngine';
 import { Card } from '../../ui/Card';
 import { Input } from '../../ui/Input';
 import { AIButton } from '../../ui/AIButton';
@@ -89,15 +90,17 @@ export function Step02_Revenue({ business, streams, onSave }: Step02RevenueProps
   const withFallback = streams.length > 0 ? streams : [];
 
   const chartData = useMemo(() => {
+    // Generate the streams to get the populated monthlyRevenue arrays
+    const processedStreams = generateRevenueFromDrivers(withFallback, Math.ceil(projectionMonths / 12));
     return Array.from({ length: Math.min(36, projectionMonths) }, (_, i) => {
       const month = i + 1;
-      const total = withFallback.reduce((sum, stream) => {
-        const basePrice = Number(stream.basePrice ?? 0);
-        const baseVolume = Number(stream.baseVolume ?? 0);
-        const growth = Number(stream.growthRate ?? 0) / 100;
-        const churn = Number(stream.churnRate ?? 0) / 100;
-        const volumeAtMonth = baseVolume * Math.pow(1 + growth - churn, i);
-        return sum + basePrice * Math.max(0, volumeAtMonth);
+      const total = processedStreams.reduce((sum, stream) => {
+        // Core framework uses monthlyRevenue natively for projections now
+        if (stream.monthlyRevenue && stream.monthlyRevenue.length > i) {
+          return sum + stream.monthlyRevenue[i];
+        }
+        // Fallback for manual legacy models, though the wizard currently uses driver calculation source primarily
+        return sum + (Number(stream.basePrice ?? 0) * Number(stream.baseVolume ?? 0));
       }, 0);
       return { month, total: Math.round(total) };
     });
