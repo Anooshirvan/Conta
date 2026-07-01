@@ -14,7 +14,7 @@ export type DriverConfig = UsersDrivers | TrafficDrivers | TransactionsDrivers |
 // Universal Drivers
 
 export interface UsersDrivers {
-  model: 'users';
+  type: 'users';
   startingUsers?: number;
   monthlyNewUsers: number;
   churnRate: number;
@@ -23,7 +23,7 @@ export interface UsersDrivers {
 }
 
 export interface TrafficDrivers {
-  model: 'traffic';
+  type: 'traffic';
   monthlyTraffic: number;
   conversionRate: number; // percentage
   averageOrderValue: number;
@@ -31,7 +31,7 @@ export interface TrafficDrivers {
 }
 
 export interface TransactionsDrivers {
-  model: 'transactions';
+  type: 'transactions';
   monthlyTransactions: number;
   averageTransactionValue: number;
   takeRate: number; // percentage
@@ -39,7 +39,7 @@ export interface TransactionsDrivers {
 }
 
 export interface ClientsDrivers {
-  model: 'clients';
+  type: 'clients';
   startingClients?: number;
   newClientsPerMonth: number;
   retentionRate: number; // percentage
@@ -48,14 +48,14 @@ export interface ClientsDrivers {
 }
 
 export interface UnitsDrivers {
-  model: 'units';
+  type: 'units';
   unitsSoldPerMonth: number;
   unitPrice: number;
   annualGrowthRate?: number;
 }
 
 export interface CapacityDrivers {
-  model: 'capacity';
+  type: 'capacity';
   capacity: number; // total available capacity
   utilizationRate: number; // percentage
   price: number;
@@ -67,7 +67,6 @@ export interface RevenueStream {
   name: string;
   type: string; // Typically legacy usage, but kept for compatibility
   calculationSource?: 'manual' | 'drivers';
-  modelType?: DriverType;
   drivers?: DriverConfig;
   basePrice?: number;
   volumeType?: 'users' | 'orders' | 'hours' | 'covers' | 'units' | 'gmv' | 'custom';
